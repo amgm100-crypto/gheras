@@ -1,4 +1,4 @@
-/* تطبيق غراس — الإصدار 0.1 */
+/* نادي غراس — الإصدار 0.1 */
 (function () {
   'use strict';
   var SB_URL = 'https://pcawdjzmvsdiynimgbgu.supabase.co';
@@ -79,7 +79,7 @@
   /* ---------- auth ---------- */
   function viewLogin(msg) {
     top.hidden = true; tabsEl.hidden = true; document.body.className = '';
-    var hr = new Date().getHours(), night = hr >= 19 || hr < 5, greet = hr >= 5 && hr < 11 ? 'صباح الخير' : hr < 16 ? 'طاب يومك' : 'مساء الخير';
+    var hr = new Date().getHours(), night = hr >= 19 || hr < 5, greet = hr >= 4 && hr < 12 ? 'صباح الخير' : 'مساء الخير';
     var hij = ''; try { hij = new Date().toLocaleDateString('ar-SA-u-ca-islamic-umalqura-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' }); } catch (e) { }
     var VALS = [['الصدق', 'بذرة صغيرة تثمر ثقة كبيرة'], ['الأمانة', 'من حفظ القليل اؤتمن على الكثير'], ['بر الوالدين', 'أقرب طريق لبستان مثمر'], ['الإتقان', 'اعمل عملك كأن الكل يراه'], ['التعاون', 'الشجرة وحدها ما تصير مزرعة'], ['الاحترام', 'ظل يستريح فيه كل من حولك'], ['المسؤولية', 'اسقِ غرسك قبل أن يُطلب منك']];
     var v = VALS[Math.floor(Date.now() / 864e5) % VALS.length], lv = '';
@@ -87,7 +87,7 @@
     main.innerHTML = '<div class="login' + (night ? ' night' : '') + '"><div class="login-hero"><div class="lh-bg" aria-hidden="true"><i style="background-image:url(photos/p02.jpg)"></i><i style="background-image:url(photos/p09.jpg)"></i><i style="background-image:url(photos/p16.jpg)"></i><i style="background-image:url(photos/p10.jpg)"></i></div><div class="leaves" aria-hidden="true">' + lv + '</div>' +
       '<div class="lh-top"><img src="icons/icon-192.png" alt="شعار نادي غراس" width="52" height="52">' + (hij ? '<span class="lh-date">' + esc(hij) + '</span>' : '') + '</div>' +
       '<div class="lh-scene"><img src="garden/g5.svg" alt="" width="360" height="356"><span class="lh-shadow"></span></div>' +
-      '<p class="lh-greet">' + greet + '</p><h1>تطبيق غراس</h1><p class="lh-slogan">مع غراس الكل في حماس</p>' +
+      '<p class="lh-greet">' + greet + '</p><h1>نادي غراس</h1><p class="lh-slogan">مع غراس الكل في حماس</p>' +
       '<div class="lh-val"><span>قيمة اليوم</span><b>' + v[0] + '</b><em>' + v[1] + '</em></div>' + '</div>' +
       '<form id="lf" class="sheet"><h2>تسجيل الدخول</h2>' +
       '<label for="u">اسم المستخدم</label><input id="u" autocomplete="username" autocapitalize="none" spellcheck="false" dir="ltr" required>' +
@@ -183,7 +183,7 @@
       var l = by[t.id], st = l ? (l.status === 'approved' ? '<span class="tag ok">معتمدة</span>' : l.status === 'rejected' ? '<span class="tag bad">لم تُعتمد</span>' : '<span class="tag wait">بانتظار الاعتماد</span>') : '<button class="btn small primary" data-task="' + t.id + '" type="button">سجّل</button>';
       return '<li><div><b>' + esc(t.title) + '</b><span>' + (t.drops ? signed(t.drops) + ' قطرة' : 'بدون قطرات') + '</span></div>' + st + '</li>';
     }).join('');
-    var hh = new Date().getHours(); main.innerHTML = hero(sum, (hh >= 5 && hh < 11 ? 'صباح الخير' : hh < 16 ? 'طاب يومك' : 'مساء الخير') + ' يا ' + prof.full_name.split(' ')[0]) + '<div class="pad">' + stats(sum) + card('<h2>سقيا اليوم</h2>' + (list ? '<ul class="rows">' + list + '</ul>' : empty('ما فيه مهام مضافة بعد'))) + moment() + mediaStrip(settings.media, 'مقاطع النادي') + '</div>';
+    var hh = new Date().getHours(); main.innerHTML = hero(sum, (hh >= 4 && hh < 12 ? 'صباح الخير' : 'مساء الخير') + '، أهلًا ' + prof.full_name.split(' ')[0]) + '<div class="pad">' + stats(sum) + card('<h2>سقيا اليوم</h2>' + (list ? '<ul class="rows">' + list + '</ul>' : empty('ما فيه مهام مضافة بعد'))) + moment() + mediaStrip(settings.media, 'مقاطع النادي') + '</div>';
     main.querySelectorAll('[data-task]').forEach(function (b) { b.addEventListener('click', async function () { b.disabled = true; try { await q(sb.from('gh_task_logs').insert({ student_id: prof.id, task_id: Number(b.dataset.task) })); toast('تم التسجيل، بانتظار اعتماد ولي الأمر'); rain(); VIEWS.home(); } catch (e) { b.disabled = false; fail(e); } }); });
   };
   async function pointsList(sid) {
@@ -371,7 +371,7 @@
   function creds(list) {
     var ok = list.filter(function (x) { return x.ok; }), bad = list.filter(function (x) { return !x.ok; });
     return '<section class="card lime"><h2>بيانات الدخول (' + ok.length + ')</h2><p class="body">احفظها أو اطبعها الآن. كلمات المرور المؤقتة لا تُعرض مرة ثانية.</p><button class="btn primary" type="button" id="pr">طباعة البطاقات</button></section>' +
-      '<div class="cards">' + ok.map(function (x) { return '<div class="pcard"><div class="pc-h"><b>تطبيق غراس</b><span>' + esc(ROLE_AR[x.role]) + '</span></div><div class="pc-b"><strong>' + esc(x.full_name) + '</strong><div><span>اسم المستخدم</span><bdi dir="ltr">' + esc(x.username) + '</bdi></div><div><span>كلمة المرور المؤقتة</span><bdi dir="ltr">' + esc(x.password) + '</bdi></div><small>غيّر كلمة المرور عند أول دخول. الرابط: <bdi dir="ltr">' + esc(location.origin + location.pathname) + '</bdi></small></div></div>'; }).join('') + '</div>' +
+      '<div class="cards">' + ok.map(function (x) { return '<div class="pcard"><div class="pc-h"><b>نادي غراس</b><span>' + esc(ROLE_AR[x.role]) + '</span></div><div class="pc-b"><strong>' + esc(x.full_name) + '</strong><div><span>اسم المستخدم</span><bdi dir="ltr">' + esc(x.username) + '</bdi></div><div><span>كلمة المرور المؤقتة</span><bdi dir="ltr">' + esc(x.password) + '</bdi></div><small>غيّر كلمة المرور عند أول دخول. الرابط: <bdi dir="ltr">' + esc(location.origin + location.pathname) + '</bdi></small></div></div>'; }).join('') + '</div>' +
       (bad.length ? card('<h2>لم تُنشأ (' + bad.length + ')</h2><ul class="rows">' + bad.map(function (x) { return '<li><div><b dir="ltr">' + esc(x.username) + '</b><span>' + esc(x.error) + '</span></div></li>'; }).join('') + '</ul>') : '');
   }
   VIEWS.users = async function () {

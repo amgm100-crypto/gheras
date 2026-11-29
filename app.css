@@ -86,7 +86,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--deep);ba
 @media (min-width:900px){
   body[class^=role]{padding-bottom:0;padding-inline-start:248px}
   #tabs{top:0;bottom:0;inset-inline-start:0;left:auto;transform:none;width:248px;border-radius:0;background:var(--forest);flex-direction:column;justify-content:flex-start;gap:6px;padding:92px 14px 20px;box-shadow:none}
-  #tabs::before{content:"تطبيق غراس";position:absolute;top:28px;inset-inline-start:22px;color:#fff;font-family:'Alexandria',sans-serif;font-weight:800;font-size:22px}
+  #tabs::before{content:"نادي غراس";position:absolute;top:28px;inset-inline-start:22px;color:#fff;font-family:'Alexandria',sans-serif;font-weight:800;font-size:22px}
   #tabs::after{content:"مع غراس الكل في حماس";margin-top:auto;color:var(--lime);font-family:'Alexandria',sans-serif;font-weight:700;font-size:13px;text-align:center}
   #tabs a{flex:none;justify-content:flex-start;padding:0 16px;font-size:15px;color:#C9D6CC;border-radius:14px}
   #tabs a:hover{background:rgba(255,255,255,.08)}
