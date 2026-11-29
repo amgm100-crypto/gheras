@@ -56,6 +56,30 @@
   }
 
 
+
+  /* ---------- icons ---------- */
+  var IC = {
+    home: '<path d="M12 21v-8"/><path d="M12 13c0-4 3-6 7-6 0 4-3 6-7 6z"/><path d="M12 15c0-3-2-5-6-5 0 3 2 5 6 5z"/>',
+    points: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.500 6-11 6-11z"/>',
+    leader: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 20h6"/>',
+    more: '<rect x="4" y="4" width="6" height="6" rx="1.500"/><rect x="14" y="4" width="6" height="6" rx="1.500"/><rect x="4" y="14" width="6" height="6" rx="1.500"/><rect x="14" y="14" width="6" height="6" rx="1.500"/>',
+    kid: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+    approve: '<circle cx="12" cy="12" r="9"/><path d="M8 12.500l3 3 5-6"/>',
+    record: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',
+    attend: '<rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4M16 3v4M4 10h16M9 15l2 2 4-4"/>',
+    users: '<circle cx="9" cy="8" r="3.500"/><path d="M2 20c0-3.500 3-5 7-5s7 1.500 7 5"/><circle cx="17.500" cy="9" r="2.500"/><path d="M17 15c3 0 5 1.500 5 4"/>',
+    dash: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    setup: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
+    judge: '<path d="M12 3l2.700 5.600 6.300.900-4.500 4.300 1 6.200-5.500-3-5.500 3 1-6.200L3 9.500l6.300-.900z"/>',
+    news: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/>',
+    notif: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',
+    mydata: '<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="11" r="2.500"/><path d="M5.500 17c.500-2 2-3 3.500-3s3 1 3.500 3M15 10h3M15 14h3"/>',
+    checkin: '<path d="M12 21s7-6.500 7-11.500a7 7 0 0 0-14 0C5 14.500 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>',
+    pw: '<rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+    newsadd: '<path d="M4 10v4l10 5V5z"/><path d="M14 9a4 4 0 0 1 0 6M6 15v4h3"/>'
+  };
+  function ic(n) { return '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (IC[n] || IC.more).replace(/\.(\d)00/g, '.$1') + '</svg>'; }
+
   /* ---------- photos ---------- */
   var PHOTOS = [['01', 'تكريم فارس النادي في الحفل الختامي', 0], ['02', 'دوري كرة القدم', 1], ['03', 'مسابقة الحروف', 0], ['04', 'أخوّة غراس', 0], ['05', 'في استقبال الضيوف', 0], ['06', 'تكريم الشركاء', 0], ['07', 'لقاء تربوي', 0], ['08', 'هدية التميّز', 0], ['09', 'الحفل الختامي', 1], ['10', 'ألعاب حركية في رحلة أبها', 0], ['11', 'من رحلة أبها', 0], ['12', 'كأس البطولة', 0], ['13', 'تحدّي العصيّ', 0], ['14', 'اللقاءات الإعلامية', 0], ['15', 'تجربة الجوجيتسو', 0], ['16', 'جلسة الأسرة', 0], ['17', 'ليلة البخور', 0], ['18', 'جلسة الشبّة', 0], ['19', 'عشاء التكريم', 0], ['20', 'دوري الكرة الطائرة', 0]];
   function cover(no, title, sub, back) {
@@ -85,7 +109,7 @@
     var v = VALS[Math.floor(Date.now() / 864e5) % VALS.length], lv = '';
     for (var i = 0; i < 9; i++) lv += '<i style="--x:' + (6 + i * 11) + '%;--d:' + (7 + (i * 3) % 6) + 's;--w:' + (i * 1.3).toFixed(1) + 's;--s:' + (10 + (i * 5) % 9) + 'px"></i>';
     main.innerHTML = '<div class="login' + (night ? ' night' : '') + '"><div class="login-hero"><div class="lh-bg" aria-hidden="true"><i style="background-image:url(photos/p02.jpg)"></i><i style="background-image:url(photos/p09.jpg)"></i><i style="background-image:url(photos/p16.jpg)"></i><i style="background-image:url(photos/p10.jpg)"></i></div><div class="leaves" aria-hidden="true">' + lv + '</div>' +
-      '<div class="lh-top"><img src="icons/icon-192.png" alt="شعار نادي غراس" width="52" height="52">' + (hij ? '<span class="lh-date">' + esc(hij) + '</span>' : '') + '</div>' +
+      '<div class="lh-top"><img src="icons/icon-192.png" alt="شعار نادي غراس" width="52" height="52">' + (hij ? '<span class="lh-date">' + esc(hij) + '</span>' : '') + '<img class="nk" src="icons/nukhba.png" alt="شعار نادي النخبة المسائي">' + '</div>' +
       '<div class="lh-scene"><img src="garden/g5.svg" alt="" width="360" height="356"><span class="lh-shadow"></span></div>' +
       '<p class="lh-greet">' + greet + '</p><h1>نادي غراس</h1><p class="lh-slogan">مع غراس الكل في حماس</p>' +
       '<div class="lh-val"><span>قيمة اليوم</span><b>' + v[0] + '</b><em>' + v[1] + '</em></div>' + '</div>' +
@@ -156,11 +180,11 @@
     var tabs = TABS[prof.role], id = (location.hash || '').slice(1) || tabs[0][0];
     if (!VIEWS[id]) id = tabs[0][0];
     var inTabs = tabs.some(function (t) { return t[0] === id; });
-    tabsEl.innerHTML = tabs.map(function (t) { return '<a href="#' + t[0] + '"' + ((t[0] === id || (!inTabs && t[0] === 'more')) ? ' aria-current="page"' : '') + '>' + esc(t[1]) + '</a>'; }).join('');
+    tabsEl.innerHTML = tabs.map(function (t) { return '<a href="#' + t[0] + '"' + ((t[0] === id || (!inTabs && t[0] === 'more')) ? ' aria-current="page"' : '') + '>' + ic(t[0]) + '<span>' + esc(t[1]) + '</span></a>'; }).join('') + '<div class="side-foot"><img src="icons/nukhba.png" alt="نادي النخبة المسائي"><span>مع غراس الكل في حماس</span></div>';
     loading(); window.scrollTo(0, 0);
     Promise.resolve(VIEWS[id]()).then(fx).catch(fail);
   }
-  var COVERS = { 'أخبار النادي': ['09', 'كل جديد في غراس'], 'الأوائل': ['01', 'التميّز يُسقى كل أسبوع'], 'التحضير بالموقع': ['02', ''], 'المزيد': ['16', 'مع غراس الكل في حماس'], 'لوحة البيانات': ['15', 'نبض النادي في صفحة واحدة'], 'تحضير اللقاء': ['07', ''], 'رصد الدرجات': ['03', ''], 'بانتظار اعتمادك': ['18', 'اعتمادك يسقي بستانه'], 'لوحتي': ['12', ''] };
+  var COVERS = { 'الحسابات': ['06', 'كل حسابات النادي في مكان واحد'], 'الإعدادات': ['17', ''], 'سجل درجاتي': ['13', 'كل قطرة محسوبة'], 'الإشعارات': ['14', ''], 'نشر خبر': ['09', ''], 'التقييم': ['01', ''], 'ابني': ['16', ''], 'الاعتماد': ['18', ''], 'أخبار النادي': ['09', 'كل جديد في غراس'], 'الأوائل': ['01', 'التميّز يُسقى كل أسبوع'], 'التحضير بالموقع': ['02', ''], 'المزيد': ['16', 'مع غراس الكل في حماس'], 'لوحة البيانات': ['15', 'نبض النادي في صفحة واحدة'], 'تحضير اللقاء': ['07', ''], 'رصد الدرجات': ['03', ''], 'بانتظار اعتمادك': ['18', 'اعتمادك يسقي بستانه'], 'لوحتي': ['12', ''] };
   function page(title, inner, back) { var c = COVERS[title]; main.innerHTML = (c ? cover(c[0], title, c[1], back) : '') + '<div class="pad">' + (!c && back ? '<a class="back" href="#more">‹ رجوع</a>' : '') + (title && !c ? '<h1 class="pt">' + esc(title) + '</h1>' : '') + inner + '</div>'; }
 
   /* ---------- student ---------- */
@@ -219,7 +243,7 @@
     if (prof.role === 'supervisor') items.unshift(['dash', 'لوحة البيانات']);
     if (isAdmin()) items.unshift(['setup', 'الإعدادات']);
     items.push(['pw', 'تغيير كلمة المرور']);
-    page('المزيد', card('<ul class="menu">' + items.map(function (i) { return '<li><a href="#' + i[0] + '">' + esc(i[1]) + '<span>‹</span></a></li>'; }).join('') + '</ul>') + '<p class="muted small center">الإصدار 0.1 · مع غراس الكل في حماس</p>');
+    page('المزيد', card('<ul class="menu">' + items.map(function (i) { return '<li><a href="#' + i[0] + '"><i class="mi">' + ic(i[0]) + '</i><b>' + esc(i[1]) + '</b><span>‹</span></a></li>'; }).join('') + '</ul>') + '<div class="partner"><img src="icons/icon-192.png" alt="نادي غراس"><img class="nk" src="icons/nukhba.png" alt="نادي النخبة المسائي"></div><p class="muted small center">أحد أندية النخبة المسائية · الإصدار 0.1</p>');
   };
   VIEWS.pw = function () { prof.must_change_password = true; viewChangePw(); };
   VIEWS.news = async function () {
