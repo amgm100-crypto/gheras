@@ -18,7 +18,21 @@
   function today() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function when(s) { var d = new Date(s); return d.toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { day: 'numeric', month: 'short' }) + ' · ' + d.toLocaleTimeString('ar-SA-u-nu-latn', { hour: 'numeric', minute: '2-digit' }); }
   async function q(p) { var r = await p; if (r.error) throw r.error; return r.data; }
-  function loading() { main.innerHTML = '<div class="pad"><div class="card muted">جارٍ التحميل…</div></div>'; }
+  function loading() { main.innerHTML = '<div class="pad" aria-busy="true" aria-label="جارٍ التحميل"><div class="sk h"></div><div class="sk"></div><div class="sk"></div></div>'; }
+  var calm = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
+  function fx() {
+    if (calm) return;
+    main.querySelectorAll('.stats b bdi, .chip bdi').forEach(function (el) {
+      var raw = el.textContent.replace(/,/g, ''), n = Number(raw); if (!raw || isNaN(n) || n < 2) return;
+      var t0 = performance.now(), dur = Math.min(900, 300 + n * 2);
+      (function step(t) { var k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(n * e).toLocaleString('en-US'); if (k < 1) requestAnimationFrame(step); })(t0);
+    });
+  }
+  function rain() {
+    if (calm) return; var r = document.createElement('div'); r.className = 'rain'; r.setAttribute('aria-hidden', 'true');
+    for (var i = 0; i < 16; i++) r.innerHTML += '<i style="--x:' + (4 + i * 6) + '%;--w:' + ((i * 7) % 10) / 20 + 's"></i>';
+    document.body.appendChild(r); setTimeout(function () { r.remove(); }, 1700);
+  }
   function card(inner, cls) { return '<section class="card ' + (cls || '') + '">' + inner + '</section>'; }
   function empty(t) { return '<p class="muted center">' + esc(t) + '</p>'; }
   var ROLE_AR = { student: 'طالب', parent: 'ولي أمر', supervisor: 'مشرف', judge: 'مقيّم', director: 'مدير النادي', admin: 'مدير النظام' };
@@ -32,12 +46,22 @@
   /* ---------- auth ---------- */
   function viewLogin(msg) {
     top.hidden = true; tabsEl.hidden = true; document.body.className = '';
-    main.innerHTML = '<div class="login"><div class="login-hero"><img src="icons/icon-192.png" alt="شعار نادي غراس" width="96" height="96"><h1>تطبيق غراس</h1><p>مع غراس الكل في حماس</p></div>' +
+    var hr = new Date().getHours(), night = hr >= 19 || hr < 5, greet = hr >= 5 && hr < 11 ? 'صباح الخير' : hr < 16 ? 'طاب يومك' : 'مساء الخير';
+    var hij = ''; try { hij = new Date().toLocaleDateString('ar-SA-u-ca-islamic-umalqura-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' }); } catch (e) { }
+    var VALS = [['الصدق', 'بذرة صغيرة تثمر ثقة كبيرة'], ['الأمانة', 'من حفظ القليل اؤتمن على الكثير'], ['بر الوالدين', 'أقرب طريق لبستان مثمر'], ['الإتقان', 'اعمل عملك كأن الكل يراه'], ['التعاون', 'الشجرة وحدها ما تصير مزرعة'], ['الاحترام', 'ظل يستريح فيه كل من حولك'], ['المسؤولية', 'اسقِ غرسك قبل أن يُطلب منك']];
+    var v = VALS[Math.floor(Date.now() / 864e5) % VALS.length], lv = '';
+    for (var i = 0; i < 9; i++) lv += '<i style="--x:' + (6 + i * 11) + '%;--d:' + (7 + (i * 3) % 6) + 's;--w:' + (i * 1.3).toFixed(1) + 's;--s:' + (10 + (i * 5) % 9) + 'px"></i>';
+    main.innerHTML = '<div class="login' + (night ? ' night' : '') + '"><div class="login-hero"><div class="leaves" aria-hidden="true">' + lv + '</div>' +
+      '<div class="lh-top"><img src="icons/icon-192.png" alt="شعار نادي غراس" width="52" height="52">' + (hij ? '<span class="lh-date">' + esc(hij) + '</span>' : '') + '</div>' +
+      '<div class="lh-scene"><img src="garden/g5.svg" alt="" width="360" height="356"><span class="lh-shadow"></span></div>' +
+      '<p class="lh-greet">' + greet + '</p><h1>تطبيق غراس</h1><p class="lh-slogan">مع غراس الكل في حماس</p>' +
+      '<div class="lh-val"><span>قيمة اليوم</span><b>' + v[0] + '</b><em>' + v[1] + '</em></div></div>' +
       '<form id="lf" class="sheet"><h2>تسجيل الدخول</h2>' +
       '<label for="u">اسم المستخدم</label><input id="u" autocomplete="username" autocapitalize="none" spellcheck="false" dir="ltr" required>' +
-      '<label for="p">كلمة المرور</label><input id="p" type="password" autocomplete="current-password" dir="ltr" required>' +
+      '<label for="p">كلمة المرور</label><div class="pwf"><input id="p" type="password" autocomplete="current-password" dir="ltr" required><button type="button" id="pv" aria-pressed="false">إظهار</button></div>' +
       '<p id="le" class="err" role="alert">' + esc(msg || '') + '</p><button class="btn primary" type="submit">دخول</button>' +
       '<p class="muted small center">حساب واحد يعرف صاحبه: طالب، ولي أمر، مشرف، مقيّم</p></form></div>';
+    document.getElementById('pv').addEventListener('click', function () { var p = document.getElementById('p'), on = p.type === 'password'; p.type = on ? 'text' : 'password'; this.textContent = on ? 'إخفاء' : 'إظهار'; this.setAttribute('aria-pressed', on); });
     document.getElementById('lf').addEventListener('submit', async function (e) {
       e.preventDefault(); var b = e.target.querySelector('button'); b.disabled = true;
       var u = document.getElementById('u').value.trim().toLowerCase(), p = document.getElementById('p').value;
@@ -100,7 +124,7 @@
     var inTabs = tabs.some(function (t) { return t[0] === id; });
     tabsEl.innerHTML = tabs.map(function (t) { return '<a href="#' + t[0] + '"' + ((t[0] === id || (!inTabs && t[0] === 'more')) ? ' aria-current="page"' : '') + '>' + esc(t[1]) + '</a>'; }).join('');
     loading(); window.scrollTo(0, 0);
-    Promise.resolve(VIEWS[id]()).catch(fail);
+    Promise.resolve(VIEWS[id]()).then(fx).catch(fail);
   }
   function page(title, inner, back) { main.innerHTML = '<div class="pad">' + (back ? '<a class="back" href="#more">‹ رجوع</a>' : '') + (title ? '<h1 class="pt">' + esc(title) + '</h1>' : '') + inner + '</div>'; }
 
@@ -124,8 +148,8 @@
       var l = by[t.id], st = l ? (l.status === 'approved' ? '<span class="tag ok">معتمدة</span>' : l.status === 'rejected' ? '<span class="tag bad">لم تُعتمد</span>' : '<span class="tag wait">بانتظار الاعتماد</span>') : '<button class="btn small primary" data-task="' + t.id + '" type="button">سجّل</button>';
       return '<li><div><b>' + esc(t.title) + '</b><span>' + (t.drops ? signed(t.drops) + ' قطرة' : 'بدون قطرات') + '</span></div>' + st + '</li>';
     }).join('');
-    main.innerHTML = hero(sum, 'بستان ' + prof.full_name) + '<div class="pad">' + stats(sum) + card('<h2>سقيا اليوم</h2>' + (list ? '<ul class="rows">' + list + '</ul>' : empty('ما فيه مهام مضافة بعد')));
-    main.querySelectorAll('[data-task]').forEach(function (b) { b.addEventListener('click', async function () { b.disabled = true; try { await q(sb.from('gh_task_logs').insert({ student_id: prof.id, task_id: Number(b.dataset.task) })); toast('تم التسجيل، بانتظار اعتماد ولي الأمر'); VIEWS.home(); } catch (e) { b.disabled = false; fail(e); } }); });
+    var hh = new Date().getHours(); main.innerHTML = hero(sum, (hh >= 5 && hh < 11 ? 'صباح الخير' : hh < 16 ? 'طاب يومك' : 'مساء الخير') + ' يا ' + prof.full_name.split(' ')[0]) + '<div class="pad">' + stats(sum) + card('<h2>سقيا اليوم</h2>' + (list ? '<ul class="rows">' + list + '</ul>' : empty('ما فيه مهام مضافة بعد')));
+    main.querySelectorAll('[data-task]').forEach(function (b) { b.addEventListener('click', async function () { b.disabled = true; try { await q(sb.from('gh_task_logs').insert({ student_id: prof.id, task_id: Number(b.dataset.task) })); toast('تم التسجيل، بانتظار اعتماد ولي الأمر'); rain(); VIEWS.home(); } catch (e) { b.disabled = false; fail(e); } }); });
   };
   async function pointsList(sid) {
     var rows = await q(sb.from('gh_points').select('id,title,points,unit,created_at,gh_committees(name)').eq('student_id', sid).order('created_at', { ascending: false }).limit(150));
@@ -213,7 +237,7 @@
     var ids = await kids(); if (!ids.length) return page('الاعتماد', card(empty('ما فيه طالب مربوط بحسابك')));
     var rows = await q(sb.from('gh_task_logs').select('id,day,status,student_id,gh_tasks(title,drops),gh_profiles!gh_task_logs_student_id_fkey(full_name)').in('student_id', ids).eq('status', 'pending').order('created_at', { ascending: false }));
     page('بانتظار اعتمادك', rows.length ? card('<ul class="rows">' + rows.map(function (r) { return '<li><div><b>' + esc(r.gh_tasks.title) + '</b><span>' + esc(r.gh_profiles ? r.gh_profiles.full_name : '') + ' · ' + esc(r.day) + '</span></div><span class="acts"><button class="btn small primary" data-a="approved" data-id="' + r.id + '" type="button">اعتماد</button><button class="btn small ghost" data-a="rejected" data-id="' + r.id + '" type="button">لم يتم</button></span></li>'; }).join('') + '</ul>') : card(empty('ما فيه مهام بانتظار اعتمادك')));
-    main.querySelectorAll('[data-a]').forEach(function (b) { b.addEventListener('click', async function () { b.disabled = true; try { await q(sb.from('gh_task_logs').update({ status: b.dataset.a }).eq('id', Number(b.dataset.id))); toast(b.dataset.a === 'approved' ? 'تم الاعتماد وأضيفت القطرات' : 'تم التسجيل'); VIEWS.approve(); } catch (e) { b.disabled = false; fail(e); } }); });
+    main.querySelectorAll('[data-a]').forEach(function (b) { b.addEventListener('click', async function () { b.disabled = true; try { await q(sb.from('gh_task_logs').update({ status: b.dataset.a }).eq('id', Number(b.dataset.id))); toast(b.dataset.a === 'approved' ? 'تم الاعتماد وأضيفت القطرات' : 'تم التسجيل'); if (b.dataset.a === 'approved') rain(); VIEWS.approve(); } catch (e) { b.disabled = false; fail(e); } }); });
   };
 
   /* ---------- staff: record points ---------- */
