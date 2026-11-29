@@ -55,6 +55,24 @@
     }).join('') + '</div></section>';
   }
 
+
+  /* ---------- photos ---------- */
+  var PHOTOS = [['01', 'تكريم فارس النادي في الحفل الختامي', 0], ['02', 'دوري كرة القدم', 1], ['03', 'مسابقة الحروف', 0], ['04', 'أخوّة غراس', 0], ['05', 'في استقبال الضيوف', 0], ['06', 'تكريم الشركاء', 0], ['07', 'لقاء تربوي', 0], ['08', 'هدية التميّز', 0], ['09', 'الحفل الختامي', 1], ['10', 'ألعاب حركية في رحلة أبها', 0], ['11', 'من رحلة أبها', 0], ['12', 'كأس البطولة', 0], ['13', 'تحدّي العصيّ', 0], ['14', 'اللقاءات الإعلامية', 0], ['15', 'تجربة الجوجيتسو', 0], ['16', 'جلسة الأسرة', 0], ['17', 'ليلة البخور', 0], ['18', 'جلسة الشبّة', 0], ['19', 'عشاء التكريم', 0], ['20', 'دوري الكرة الطائرة', 0]];
+  function photoStrip(title, pubOnly, limit) {
+    var l = PHOTOS.filter(function (p) { return !pubOnly || p[2]; }); if (limit) l = l.slice(0, limit); if (!l.length) return '';
+    return '<section class="media"><div class="media-h"><h2>' + esc(title) + '</h2>' + (pubOnly ? '' : '<a href="#gallery">كل الصور ‹</a>') + '</div><div class="media-row">' + l.map(function (p) { return '<button type="button" class="mcard ph" data-ph="' + p[0] + '"><span class="mthumb"><img loading="lazy" src="photos/t' + p[0] + '.jpg" alt="' + esc(p[1]) + '"></span><b>' + esc(p[1]) + '</b></button>'; }).join('') + '</div></section>';
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-ph]'), lb = document.getElementById('lb');
+    if (lb && (!b)) { if (e.target.closest('#lb')) lb.remove(); return; }
+    if (!b) return;
+    var p = PHOTOS.filter(function (x) { return x[0] === b.dataset.ph; })[0]; if (!p) return;
+    var d = document.createElement('div'); d.id = 'lb'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', p[1]);
+    d.innerHTML = '<img src="photos/p' + p[0] + '.jpg" alt="' + esc(p[1]) + '"><p>' + esc(p[1]) + '</p><button type="button" class="btn small">إغلاق</button>';
+    document.body.appendChild(d); d.querySelector('button').focus();
+  });
+  document.addEventListener('keydown', function (e) { var lb = document.getElementById('lb'); if (lb && e.key === 'Escape') lb.remove(); });
+
   /* ---------- auth ---------- */
   function viewLogin(msg) {
     top.hidden = true; tabsEl.hidden = true; document.body.className = '';
@@ -67,7 +85,7 @@
       '<div class="lh-top"><img src="icons/icon-192.png" alt="شعار نادي غراس" width="52" height="52">' + (hij ? '<span class="lh-date">' + esc(hij) + '</span>' : '') + '</div>' +
       '<div class="lh-scene"><img src="garden/g5.svg" alt="" width="360" height="356"><span class="lh-shadow"></span></div>' +
       '<p class="lh-greet">' + greet + '</p><h1>تطبيق غراس</h1><p class="lh-slogan">مع غراس الكل في حماس</p>' +
-      '<div class="lh-val"><span>قيمة اليوم</span><b>' + v[0] + '</b><em>' + v[1] + '</em></div></div>' +
+      '<div class="lh-val"><span>قيمة اليوم</span><b>' + v[0] + '</b><em>' + v[1] + '</em></div>' + photoStrip('من أجواء النادي', true) + '</div>' +
       '<form id="lf" class="sheet"><h2>تسجيل الدخول</h2>' +
       '<label for="u">اسم المستخدم</label><input id="u" autocomplete="username" autocapitalize="none" spellcheck="false" dir="ltr" required>' +
       '<label for="p">كلمة المرور</label><div class="pwf"><input id="p" type="password" autocomplete="current-password" dir="ltr" required><button type="button" id="pv" aria-pressed="false">إظهار</button></div>' +
@@ -161,7 +179,7 @@
       var l = by[t.id], st = l ? (l.status === 'approved' ? '<span class="tag ok">معتمدة</span>' : l.status === 'rejected' ? '<span class="tag bad">لم تُعتمد</span>' : '<span class="tag wait">بانتظار الاعتماد</span>') : '<button class="btn small primary" data-task="' + t.id + '" type="button">سجّل</button>';
       return '<li><div><b>' + esc(t.title) + '</b><span>' + (t.drops ? signed(t.drops) + ' قطرة' : 'بدون قطرات') + '</span></div>' + st + '</li>';
     }).join('');
-    var hh = new Date().getHours(); main.innerHTML = hero(sum, (hh >= 5 && hh < 11 ? 'صباح الخير' : hh < 16 ? 'طاب يومك' : 'مساء الخير') + ' يا ' + prof.full_name.split(' ')[0]) + '<div class="pad">' + stats(sum) + card('<h2>سقيا اليوم</h2>' + (list ? '<ul class="rows">' + list + '</ul>' : empty('ما فيه مهام مضافة بعد'))) + mediaStrip(settings.media, 'من فعاليات النادي') + '</div>';
+    var hh = new Date().getHours(); main.innerHTML = hero(sum, (hh >= 5 && hh < 11 ? 'صباح الخير' : hh < 16 ? 'طاب يومك' : 'مساء الخير') + ' يا ' + prof.full_name.split(' ')[0]) + '<div class="pad">' + stats(sum) + card('<h2>سقيا اليوم</h2>' + (list ? '<ul class="rows">' + list + '</ul>' : empty('ما فيه مهام مضافة بعد'))) + photoStrip('من أجواء النادي', false, 8) + mediaStrip(settings.media, 'مقاطع النادي') + '</div>';
     main.querySelectorAll('[data-task]').forEach(function (b) { b.addEventListener('click', async function () { b.disabled = true; try { await q(sb.from('gh_task_logs').insert({ student_id: prof.id, task_id: Number(b.dataset.task) })); toast('تم التسجيل، بانتظار اعتماد ولي الأمر'); rain(); VIEWS.home(); } catch (e) { b.disabled = false; fail(e); } }); });
   };
   async function pointsList(sid) {
@@ -191,7 +209,7 @@
 
   /* ---------- more ---------- */
   VIEWS.more = function () {
-    var items = [['news', 'أخبار النادي'], ['notif', 'الإشعارات']];
+    var items = [['news', 'أخبار النادي'], ['gallery', 'معرض الصور'], ['notif', 'الإشعارات']];
     if (prof.role === 'student') items.unshift(['mydata', 'لوحتي وبياناتي'], ['checkin', 'التحضير بالموقع']);
     if (isStaff()) items.push(['leader', 'الأوائل'], ['newsadd', 'نشر خبر']);
     if (prof.role === 'supervisor') items.unshift(['dash', 'لوحة البيانات']);
@@ -199,10 +217,11 @@
     items.push(['pw', 'تغيير كلمة المرور']);
     page('المزيد', card('<ul class="menu">' + items.map(function (i) { return '<li><a href="#' + i[0] + '">' + esc(i[1]) + '<span>‹</span></a></li>'; }).join('') + '</ul>') + '<p class="muted small center">الإصدار 0.1 · مع غراس الكل في حماس</p>');
   };
+  VIEWS.gallery = function () { page('معرض الصور', '<div class="gal">' + PHOTOS.map(function (p) { return '<button type="button" class="mcard ph" data-ph="' + p[0] + '"><span class="mthumb"><img loading="lazy" src="photos/t' + p[0] + '.jpg" alt="' + esc(p[1]) + '"></span><b>' + esc(p[1]) + '</b></button>'; }).join('') + '</div>', true); };
   VIEWS.pw = function () { prof.must_change_password = true; viewChangePw(); };
   VIEWS.news = async function () {
     var rows = await q(sb.from('gh_news').select('*').eq('published', true).order('pinned', { ascending: false }).order('published_at', { ascending: false }).limit(50));
-    page('أخبار النادي', mediaStrip(settings.media, 'مقاطع النادي') + (rows.length ? rows.map(function (n) { return card('<span class="tag">' + esc(n.category) + '</span><h2>' + esc(n.title) + '</h2><p class="body">' + esc(n.body || '') + '</p><span class="muted small">' + esc(when(n.published_at || n.created_at)) + '</span>', n.pinned ? 'lime' : ''); }).join('') : card(empty('ما فيه أخبار منشورة بعد'))), true);
+    page('أخبار النادي', photoStrip('من أجواء النادي', false, 8) + mediaStrip(settings.media, 'مقاطع النادي') + (rows.length ? rows.map(function (n) { return card('<span class="tag">' + esc(n.category) + '</span><h2>' + esc(n.title) + '</h2><p class="body">' + esc(n.body || '') + '</p><span class="muted small">' + esc(when(n.published_at || n.created_at)) + '</span>', n.pinned ? 'lime' : ''); }).join('') : card(empty('ما فيه أخبار منشورة بعد'))), true);
   };
   VIEWS.newsadd = async function () {
     if (!isStaff()) return VIEWS.more();
