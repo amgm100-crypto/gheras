@@ -5,7 +5,7 @@
   var SB_KEY = 'sb_publishable_fqP8mKShZEGlXKU2eAatFg_elP8Q257';
   var DOMAIN = 'gheras.local';
   var sb = window.supabase.createClient(SB_URL, SB_KEY);
-  var prof = null, term = null, settings = {}, cache = {};
+  var started = false, prof = null, term = null, settings = {}, cache = {};
   var main = document.getElementById('main'), tabsEl = document.getElementById('tabs'), top = document.getElementById('top'), toastEl = document.getElementById('toast');
 
   /* ---------- helpers ---------- */
@@ -31,7 +31,7 @@
 
   /* ---------- auth ---------- */
   function viewLogin(msg) {
-    top.hidden = true; tabsEl.hidden = true;
+    top.hidden = true; tabsEl.hidden = true; document.body.className = '';
     main.innerHTML = '<div class="login"><div class="login-hero"><img src="icons/icon-192.png" alt="شعار نادي غراس" width="96" height="96"><h1>تطبيق غراس</h1><p>مع غراس الكل في حماس</p></div>' +
       '<form id="lf" class="sheet"><h2>تسجيل الدخول</h2>' +
       '<label for="u">اسم المستخدم</label><input id="u" autocomplete="username" autocapitalize="none" spellcheck="false" dir="ltr" required>' +
@@ -48,7 +48,7 @@
     });
   }
   function viewChangePw() {
-    top.hidden = true; tabsEl.hidden = true;
+    top.hidden = true; tabsEl.hidden = true; document.body.className = '';
     main.innerHTML = '<div class="login"><div class="login-hero"><h1>أهلًا ' + esc(prof.full_name) + '</h1><p>اختر كلمة مرور خاصة فيك قبل المتابعة</p></div>' +
       '<form id="cf" class="sheet"><h2>كلمة مرور جديدة</h2><label for="n1">كلمة المرور الجديدة (8 خانات على الأقل)</label><input id="n1" type="password" autocomplete="new-password" dir="ltr" minlength="8" required>' +
       '<label for="n2">أعد كتابتها</label><input id="n2" type="password" autocomplete="new-password" dir="ltr" minlength="8" required><p id="ce" class="err" role="alert"></p><button class="btn primary" type="submit">حفظ والمتابعة</button></form></div>';
@@ -57,7 +57,7 @@
       if (a !== b) { er.textContent = 'الكلمتان غير متطابقتين'; return; }
       var r = await sb.auth.updateUser({ password: a });
       if (r.error) { er.textContent = r.error.message; return; }
-      try { await q(sb.rpc('gh_password_changed')); prof.must_change_password = false; start(); } catch (x) { fail(x); }
+      try { await q(sb.rpc('gh_password_changed')); prof.must_change_password = false; if (!started) start(); else { top.hidden = false; tabsEl.hidden = false; document.body.className = 'role-' + prof.role; location.hash = '#more'; route(); } } catch (x) { fail(x); }
     });
   }
   async function boot(isLogin) {
@@ -91,7 +91,7 @@
     top.innerHTML = '<img src="icons/icon-192.png" alt="" width="36" height="36"><div class="who"><b>' + esc(prof.full_name) + '</b><span>' + esc(ROLE_AR[prof.role]) + (term ? ' · ' + esc(term.name) : '') + '</span></div><button class="btn ghost small" id="out" type="button">خروج</button>';
     document.getElementById('out').addEventListener('click', async function () { await sb.auth.signOut(); prof = null; location.hash = ''; viewLogin(); });
     document.body.className = 'role-' + prof.role;
-    window.addEventListener('hashchange', route); route();
+    if (!started) window.addEventListener('hashchange', route); started = true; route();
   }
   function route() {
     if (!prof) return;
