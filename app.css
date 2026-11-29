@@ -296,3 +296,50 @@ input:hover,select:hover,textarea:hover{border-color:rgba(21,122,59,.25)}
   .rows li:hover{background:rgba(18,53,31,.03)}
   .partner{max-width:420px;align-self:center;width:100%}
 }
+
+/* ===== القائمة الجانبية الكاملة ===== */
+#side[hidden],#shade{display:none}
+#side{position:fixed;top:0;bottom:0;inset-inline-start:0;width:272px;z-index:50;background:linear-gradient(180deg,#12351F,#0B2416);color:#fff;display:flex;flex-direction:column;padding:18px 14px;overflow-y:auto;transform:translateX(100%);transition:transform .28s cubic-bezier(.2,.7,.2,1);box-shadow:-20px 0 60px rgba(0,0,0,.3)}
+.drawer #side{transform:none}
+.drawer #shade{display:block;position:fixed;inset:0;z-index:45;background:rgba(8,20,13,.5);backdrop-filter:blur(2px)}
+.side-h{display:flex;align-items:center;gap:10px;padding:4px 8px 10px}
+.side-h img{width:42px;height:42px;border-radius:12px;background:#fff}
+.side-h b{font-family:'Alexandria',sans-serif;font-size:20px;font-weight:800}
+#side nav{display:flex;flex-direction:column;gap:3px}
+#side h3{margin:14px 10px 4px;font-size:11.5px;font-weight:600;color:#8FA596;font-family:'IBM Plex Sans Arabic',sans-serif}
+#side a{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 14px;border-radius:14px;color:#D5E0D8;text-decoration:none;font-size:14.5px;font-weight:600;position:relative}
+#side a:hover{background:rgba(255,255,255,.08)}
+#side a[aria-current=page]{background:var(--lime);color:var(--ink);font-weight:700;box-shadow:0 8px 20px rgba(198,240,77,.22)}
+#side .side-foot{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:auto;padding-top:16px;border-top:1px solid rgba(255,255,255,.1)}
+#side .side-foot img{height:64px;width:auto}
+#side .side-foot span{color:var(--lime);font-family:'Alexandria',sans-serif;font-weight:700;font-size:12.5px}
+#tabs button{flex:1;min-height:52px;border:0;background:none;border-radius:20px;display:flex;flex-direction:column;gap:2px;align-items:center;justify-content:center;color:var(--muted);font:inherit;font-size:11.5px;font-weight:600;cursor:pointer}
+#tabs button .ic{width:21px;height:21px}
+#tabs button[aria-current=page]{background:linear-gradient(135deg,#12351F,#0E1F15);color:#fff}
+#tabs button[aria-current=page] .ic{color:var(--lime)}
+#bgl{position:fixed;inset:0;z-index:4;pointer-events:none;overflow:hidden}
+#bgl i{opacity:.32}
+.empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:22px 10px;color:var(--muted);text-align:center}
+.empty i{width:46px;height:46px;border-radius:0 100% 0 100%;background:linear-gradient(135deg,#EAF7C8,#CDE98A);transform:rotate(-12deg)}
+.empty p{margin:0}
+.mine{display:flex;align-items:center;gap:14px;background:linear-gradient(120deg,#12351F,#0E2A18);color:#fff;border-radius:22px;padding:14px 18px;box-shadow:0 12px 28px rgba(14,31,21,.2)}
+.mine .rk{width:46px;height:46px;font-size:18px;background:var(--lime);color:var(--ink)}
+.mine div{flex:1;display:flex;flex-direction:column}.mine small{font-size:12px;color:#C9D6CC}
+.mine b{font-family:'Alexandria',sans-serif;font-size:19px}
+.mine strong{font-family:'Alexandria',sans-serif;font-size:22px;color:var(--lime)}.mine strong small{color:#C9D6CC;font-weight:500}
+.tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.tools .seg{flex:1;min-width:0;overflow-x:auto}.tools .seg button{white-space:nowrap;padding:0 12px}
+.tbl{overflow-x:auto;margin:0 -6px}
+table{border-collapse:collapse;width:100%;min-width:720px;font-size:13.5px}
+th{position:sticky;top:0;background:#F3F6F1;text-align:start;padding:10px;font-weight:700;color:var(--muted);font-size:12.5px;white-space:nowrap}
+th:first-child{border-radius:0 12px 12px 0}th:last-child{border-radius:12px 0 0 12px}
+td{padding:11px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+tbody tr:hover{background:rgba(18,53,31,.03)}
+@media (min-width:900px){
+  #tabs{display:none!important}
+  body[class^=role]{padding-inline-start:272px}
+  body[class^=role]::before{display:none}
+  #side{transform:none;box-shadow:none;transition:none}
+  .drawer #shade{display:none}
+  .tools .seg{flex:none}
+}
