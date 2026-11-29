@@ -180,3 +180,21 @@ body:not([class^=role]) #main{max-width:none}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.leaves{display:none}}
 @media (min-width:900px){.login-hero .lh-top img{width:64px;height:64px}.login-hero .lh-scene img{width:100%;height:auto}}
+
+/* ===== مقاطع النادي ===== */
+.media{display:flex;flex-direction:column;gap:10px;min-width:0}
+.media-h{display:flex;justify-content:space-between;align-items:center}.media-h h2{margin:0}.media-h a{font-size:13px;font-weight:700;text-decoration:none}
+.media-row{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;scrollbar-width:thin}
+.mcard{flex:none;width:220px;scroll-snap-align:start;text-decoration:none;color:var(--ink);display:flex;flex-direction:column;gap:6px}
+.mthumb{position:relative;display:block;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#DDE5DB;box-shadow:0 6px 16px rgba(14,31,21,.14)}
+.mthumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s}
+.mcard:hover .mthumb img{transform:scale(1.05)}
+.mthumb i{position:absolute;inset:0;margin:auto;width:44px;height:44px;border-radius:50%;background:rgba(14,31,21,.72)}
+.mthumb i::after{content:"";position:absolute;top:50%;left:50%;transform:translate(-35%,-50%);border-style:solid;border-width:8px 0 8px 13px;border-color:transparent transparent transparent #fff}
+.mcard b{font-size:13.5px;font-weight:600;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mini{width:64px;height:48px;object-fit:cover;border-radius:8px;flex:none}
+.login-hero .media{align-self:stretch;margin-top:14px;animation:rise .6s .4s both}
+.login-hero .media-h h2{color:#fff;font-size:15px}.login-hero .media-h a{color:var(--lime)}
+.login-hero .mcard{width:170px;color:#EAF1EB}.login-hero .mthumb img{width:100%;height:100%;border-radius:0;background:none}
+@media (min-width:900px){.login-hero .media{max-width:640px;align-self:center;width:100%}.login-hero .mcard{width:200px}.mcard{width:260px}}
+@media (min-width:900px){.lh-scene{width:min(250px,22vw);margin-bottom:8px}.login-hero h1{font-size:42px}.lh-val{margin-top:10px;padding:10px 24px}.login{height:100vh}.login-hero{overflow-y:auto;justify-content:safe center}.sheet{overflow-y:auto}}

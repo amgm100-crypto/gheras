@@ -43,6 +43,18 @@
   function isAdmin() { return ['director', 'admin'].indexOf(prof.role) >= 0; }
   function level(drops) { var ls = settings.levels || [{ name: 'بذرة', min: 0 }], i = 0; ls.forEach(function (l, k) { if (drops >= l.min) i = k; }); var nx = ls[i + 1]; return { i: i, name: ls[i].name, next: nx ? nx.name : null, left: nx ? nx.min - drops : 0, pct: nx ? Math.round((drops - ls[i].min) * 100 / (nx.min - ls[i].min)) : 100 }; }
 
+
+  /* ---------- media (YouTube) ---------- */
+  var CHANNEL = 'https://www.youtube.com/@Ghiras';
+  function ytId(u) { u = String(u || '').trim(); var m = u.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/live\/|\/embed\/)([A-Za-z0-9_-]{11})/); return m ? m[1] : (/^[A-Za-z0-9_-]{11}$/.test(u) ? u : null); }
+  function mediaStrip(items, title) {
+    items = (items || []).filter(function (x) { return x && /^[A-Za-z0-9_-]{11}$/.test(x.id || ''); });
+    if (!items.length) return '';
+    return '<section class="media"><div class="media-h"><h2>' + esc(title) + '</h2><a href="' + CHANNEL + '" target="_blank" rel="noopener">قناة النادي ‹</a></div><div class="media-row">' + items.map(function (x) {
+      return '<a class="mcard" href="https://www.youtube.com/watch?v=' + x.id + '" target="_blank" rel="noopener"><span class="mthumb"><img loading="lazy" src="https://i.ytimg.com/vi/' + x.id + '/hqdefault.jpg" alt=""><i aria-hidden="true"></i></span><b>' + esc(x.title || 'مقطع من النادي') + '</b></a>';
+    }).join('') + '</div></section>';
+  }
+
   /* ---------- auth ---------- */
   function viewLogin(msg) {
     top.hidden = true; tabsEl.hidden = true; document.body.className = '';
@@ -61,6 +73,7 @@
       '<label for="p">كلمة المرور</label><div class="pwf"><input id="p" type="password" autocomplete="current-password" dir="ltr" required><button type="button" id="pv" aria-pressed="false">إظهار</button></div>' +
       '<p id="le" class="err" role="alert">' + esc(msg || '') + '</p><button class="btn primary" type="submit">دخول</button>' +
       '<p class="muted small center">حساب واحد يعرف صاحبه: طالب، ولي أمر، مشرف، مقيّم</p></form></div>';
+    sb.rpc('gh_public_media').then(function (r) { var h = main.querySelector('.login-hero'); if (h && r && r.data && r.data.length) h.insertAdjacentHTML('beforeend', mediaStrip(r.data, 'من فعاليات النادي')); });
     document.getElementById('pv').addEventListener('click', function () { var p = document.getElementById('p'), on = p.type === 'password'; p.type = on ? 'text' : 'password'; this.textContent = on ? 'إخفاء' : 'إظهار'; this.setAttribute('aria-pressed', on); });
     document.getElementById('lf').addEventListener('submit', async function (e) {
       e.preventDefault(); var b = e.target.querySelector('button'); b.disabled = true;
@@ -148,7 +161,7 @@
       var l = by[t.id], st = l ? (l.status === 'approved' ? '<span class="tag ok">معتمدة</span>' : l.status === 'rejected' ? '<span class="tag bad">لم تُعتمد</span>' : '<span class="tag wait">بانتظار الاعتماد</span>') : '<button class="btn small primary" data-task="' + t.id + '" type="button">سجّل</button>';
       return '<li><div><b>' + esc(t.title) + '</b><span>' + (t.drops ? signed(t.drops) + ' قطرة' : 'بدون قطرات') + '</span></div>' + st + '</li>';
     }).join('');
-    var hh = new Date().getHours(); main.innerHTML = hero(sum, (hh >= 5 && hh < 11 ? 'صباح الخير' : hh < 16 ? 'طاب يومك' : 'مساء الخير') + ' يا ' + prof.full_name.split(' ')[0]) + '<div class="pad">' + stats(sum) + card('<h2>سقيا اليوم</h2>' + (list ? '<ul class="rows">' + list + '</ul>' : empty('ما فيه مهام مضافة بعد')));
+    var hh = new Date().getHours(); main.innerHTML = hero(sum, (hh >= 5 && hh < 11 ? 'صباح الخير' : hh < 16 ? 'طاب يومك' : 'مساء الخير') + ' يا ' + prof.full_name.split(' ')[0]) + '<div class="pad">' + stats(sum) + card('<h2>سقيا اليوم</h2>' + (list ? '<ul class="rows">' + list + '</ul>' : empty('ما فيه مهام مضافة بعد'))) + mediaStrip(settings.media, 'من فعاليات النادي') + '</div>';
     main.querySelectorAll('[data-task]').forEach(function (b) { b.addEventListener('click', async function () { b.disabled = true; try { await q(sb.from('gh_task_logs').insert({ student_id: prof.id, task_id: Number(b.dataset.task) })); toast('تم التسجيل، بانتظار اعتماد ولي الأمر'); rain(); VIEWS.home(); } catch (e) { b.disabled = false; fail(e); } }); });
   };
   async function pointsList(sid) {
@@ -189,7 +202,7 @@
   VIEWS.pw = function () { prof.must_change_password = true; viewChangePw(); };
   VIEWS.news = async function () {
     var rows = await q(sb.from('gh_news').select('*').eq('published', true).order('pinned', { ascending: false }).order('published_at', { ascending: false }).limit(50));
-    page('أخبار النادي', rows.length ? rows.map(function (n) { return card('<span class="tag">' + esc(n.category) + '</span><h2>' + esc(n.title) + '</h2><p class="body">' + esc(n.body || '') + '</p><span class="muted small">' + esc(when(n.published_at || n.created_at)) + '</span>', n.pinned ? 'lime' : ''); }).join('') : card(empty('ما فيه أخبار منشورة بعد')), true);
+    page('أخبار النادي', mediaStrip(settings.media, 'مقاطع النادي') + (rows.length ? rows.map(function (n) { return card('<span class="tag">' + esc(n.category) + '</span><h2>' + esc(n.title) + '</h2><p class="body">' + esc(n.body || '') + '</p><span class="muted small">' + esc(when(n.published_at || n.created_at)) + '</span>', n.pinned ? 'lime' : ''); }).join('') : card(empty('ما فيه أخبار منشورة بعد'))), true);
   };
   VIEWS.newsadd = async function () {
     if (!isStaff()) return VIEWS.more();
@@ -230,7 +243,7 @@
     var ids = await kids(); if (!ids.length) return page('ابني', card(empty('ما فيه طالب مربوط بحسابك. راجع إدارة النادي.')));
     idx = idx || 0; var sid = ids[idx], sum = await q(sb.rpc('gh_student_summary', { p: sid }));
     var sw = ids.length > 1 ? '<div class="seg" id="ks">' + ids.map(function (_, i) { return '<button type="button" data-i="' + i + '" aria-pressed="' + (i === idx) + '">الابن ' + (i + 1) + '</button>'; }).join('') + '</div>' : '';
-    main.innerHTML = hero(sum, sum.profile.full_name + ' · أسرة ' + (sum.profile.family || '—')) + '<div class="pad">' + sw + stats(sum) + card('<h2>درجاته</h2>' + await pointsList(sid)) + '</div>';
+    main.innerHTML = hero(sum, sum.profile.full_name + ' · أسرة ' + (sum.profile.family || '—')) + '<div class="pad">' + sw + stats(sum) + card('<h2>درجاته</h2>' + await pointsList(sid)) + mediaStrip(settings.media, 'من فعاليات النادي') + '</div>';
     main.querySelectorAll('#ks button').forEach(function (b) { b.addEventListener('click', function () { VIEWS.kid(Number(b.dataset.i)).catch(fail); }); });
   };
   VIEWS.approve = async function () {
@@ -397,6 +410,11 @@
         '<form id="wf"><div class="two"><div><label for="wn">رقم الأسبوع</label><input id="wn" type="number" min="1" max="60" value="' + (weeks.length + 1) + '" required></div><div><label for="wk">النوع</label><select id="wk">' + Object.keys(KIND_AR).map(function (k) { return opt(k, KIND_AR[k], 'meeting'); }).join('') + '</select></div></div><div class="two"><div><label for="wd">تاريخ اللقاء (ميلادي)</label><input id="wd" type="date" required></div><div><label for="wh">الهجري (اختياري)</label><input id="wh" dir="ltr" placeholder="1448/06/10"></div></div><button class="btn primary" type="submit">إضافة أسبوع</button></form>') +
       card('<h2>عرض الأوائل</h2><form id="lf2"><label for="ls">من يظهر للطلاب</label><select id="ls">' + opt('all', 'جميع الطلاب', lb.show) + opt('top10', 'العشرة الأوائل فقط', lb.show) + opt('top3', 'الثلاثة الأوائل فقط', lb.show) + opt('hidden', 'إخفاء الجميع', lb.show) + '</select><label class="check"><input type="checkbox" id="lp"' + (lb.show_points !== false ? ' checked' : '') + '> إظهار الدرجات بجانب الأسماء</label><button class="btn primary" type="submit">حفظ</button></form>') +
       card('<h2>التحضير بالموقع</h2><form id="hf"><p class="body">' + esc(hq.name || '') + '</p><label for="hr">نصف قطر النطاق حول المقر (متر)</label><input id="hr" type="number" min="30" max="1000" value="' + esc(hq.fallback_radius_m || 150) + '"><div class="two"><div><label for="b1">المبكر حتى</label><input id="b1" type="time" value="' + esc(bands.early_until || '') + '"></div><div><label for="b2">العصر حتى</label><input id="b2" type="time" value="' + esc(bands.asr_until || '') + '"></div></div><label for="b3">المغرب حتى</label><input id="b3" type="time" value="' + esc(bands.maghrib_until || '') + '"><button class="btn primary" type="submit">حفظ</button></form>'));
+    var media = Array.isArray(settings.media) ? settings.media.slice() : [];
+    main.querySelector('.pad').insertAdjacentHTML('beforeend', card('<h2>مقاطع وصور النادي (' + media.length + ')</h2><p class="body">الصق رابط المقطع من قناة النادي في يوتيوب، وتطلع صورته في التطبيق.</p>' + (media.length ? '<ul class="rows">' + media.map(function (m, i) { return '<li><img class="mini" src="https://i.ytimg.com/vi/' + esc(m.id) + '/default.jpg" alt=""><div><b>' + esc(m.title || 'بدون عنوان') + '</b><span>' + (m.public ? 'يظهر في واجهة الدخول وداخل التطبيق' : 'داخل التطبيق فقط') + '</span></div><button class="btn small ghost" data-delm="' + i + '" type="button">حذف</button></li>'; }).join('') + '</ul>' : '') +
+      '<form id="mf"><label for="ml">رابط المقطع</label><input id="ml" dir="ltr" placeholder="https://youtu.be/..." required><label for="mt">العنوان</label><input id="mt" maxlength="80" required><label class="check"><input type="checkbox" id="mp"> يظهر أيضًا في واجهة الدخول (يشوفه أي أحد معه الرابط)</label><button class="btn primary" type="submit">إضافة</button></form>'));
+    document.getElementById('mf').addEventListener('submit', async function (e) { e.preventDefault(); var id = ytId(document.getElementById('ml').value); if (!id) return toast('الرابط مو رابط مقطع يوتيوب صحيح', true); if (media.some(function (m) { return m.id === id; })) return toast('المقطع مضاف من قبل', true); media.push({ id: id, title: document.getElementById('mt').value.trim(), public: document.getElementById('mp').checked }); try { await saveSetting('media', media); VIEWS.setup(); } catch (x) { fail(x); } });
+    main.querySelectorAll('[data-delm]').forEach(function (b) { b.addEventListener('click', async function () { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'تأكيد الحذف'; return; } media.splice(Number(b.dataset.delm), 1); try { await saveSetting('media', media); VIEWS.setup(); } catch (x) { fail(x); } }); });
     async function saveSetting(k, v) { await q(sb.from('gh_settings').upsert({ key: k, value: v, updated_at: new Date().toISOString() })); settings[k] = v; toast('تم الحفظ'); }
     document.getElementById('tf').addEventListener('submit', async function (e) { e.preventDefault(); try { var d = { name: document.getElementById('tn').value.trim(), starts_on: document.getElementById('ts').value || null, ends_on: document.getElementById('te').value || null }; if (term) { await q(sb.from('gh_terms').update(d).eq('id', term.id)); Object.assign(term, d); } else { d.is_current = true; term = (await q(sb.from('gh_terms').insert(d).select()))[0]; } toast('تم الحفظ'); } catch (x) { fail(x); } });
     document.getElementById('wf').addEventListener('submit', async function (e) { e.preventDefault(); if (!term) return toast('احفظ الفصل أولًا', true); try { await q(sb.from('gh_weeks').insert({ term_id: term.id, week_no: Number(document.getElementById('wn').value), kind: document.getElementById('wk').value, g_date: document.getElementById('wd').value, hijri_date: document.getElementById('wh').value.trim() || null })); toast('تمت الإضافة'); VIEWS.setup(); } catch (x) { fail(x); } });
