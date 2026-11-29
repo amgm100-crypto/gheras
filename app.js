@@ -1,0 +1,351 @@
+/* تطبيق غراس — الإصدار 0.1 */
+(function () {
+  'use strict';
+  var SB_URL = 'https://pcawdjzmvsdiynimgbgu.supabase.co';
+  var SB_KEY = 'sb_publishable_fqP8mKShZEGlXKU2eAatFg_elP8Q257';
+  var DOMAIN = 'gheras.local';
+  var sb = window.supabase.createClient(SB_URL, SB_KEY);
+  var prof = null, term = null, settings = {}, cache = {};
+  var main = document.getElementById('main'), tabsEl = document.getElementById('tabs'), top = document.getElementById('top'), toastEl = document.getElementById('toast');
+
+  /* ---------- helpers ---------- */
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function num(n) { return '<bdi dir="ltr">' + esc(Number(n || 0).toLocaleString('en-US')) + '</bdi>'; }
+  function signed(n) { n = Number(n || 0); return '<bdi dir="ltr" class="' + (n < 0 ? 'neg' : 'pos') + '">' + (n < 0 ? '−' : '+') + Math.abs(n) + '</bdi>'; }
+  var tt;
+  function toast(t, bad) { toastEl.textContent = t; toastEl.className = 'on' + (bad ? ' bad' : ''); clearTimeout(tt); tt = setTimeout(function () { toastEl.className = ''; }, 2800); }
+  function fail(e) { console.error(e); toast((e && e.message) || 'حدث خطأ، حاول مرة ثانية', true); }
+  function today() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function when(s) { var d = new Date(s); return d.toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { day: 'numeric', month: 'short' }) + ' · ' + d.toLocaleTimeString('ar-SA-u-nu-latn', { hour: 'numeric', minute: '2-digit' }); }
+  async function q(p) { var r = await p; if (r.error) throw r.error; return r.data; }
+  function loading() { main.innerHTML = '<div class="pad"><div class="card muted">جارٍ التحميل…</div></div>'; }
+  function card(inner, cls) { return '<section class="card ' + (cls || '') + '">' + inner + '</section>'; }
+  function empty(t) { return '<p class="muted center">' + esc(t) + '</p>'; }
+  var ROLE_AR = { student: 'طالب', parent: 'ولي أمر', supervisor: 'مشرف', judge: 'مقيّم', director: 'مدير النادي', admin: 'مدير النظام' };
+  var GRADE_AR = { m1: 'أول متوسط', m2: 'ثاني متوسط', m3: 'ثالث متوسط', graduate: 'خريج' };
+  var ATT_AR = { early: 'مبكر', asr: 'العصر', maghrib: 'المغرب', excused: 'بعذر', absent: 'غائب' };
+  var KIND_AR = { meeting: 'لقاء', rest: 'راحة', full_day: 'يوم كامل', overnight: 'مبيت', final_trip: 'رحلة ختامية' };
+  function isStaff() { return ['supervisor', 'director', 'admin'].indexOf(prof.role) >= 0; }
+  function isAdmin() { return ['director', 'admin'].indexOf(prof.role) >= 0; }
+  function level(drops) { var ls = settings.levels || [{ name: 'بذرة', min: 0 }], i = 0; ls.forEach(function (l, k) { if (drops >= l.min) i = k; }); var nx = ls[i + 1]; return { i: i, name: ls[i].name, next: nx ? nx.name : null, left: nx ? nx.min - drops : 0, pct: nx ? Math.round((drops - ls[i].min) * 100 / (nx.min - ls[i].min)) : 100 }; }
+
+  /* ---------- auth ---------- */
+  function viewLogin(msg) {
+    top.hidden = true; tabsEl.hidden = true;
+    main.innerHTML = '<div class="login"><div class="login-hero"><img src="icons/icon-192.png" alt="شعار نادي غراس" width="96" height="96"><h1>تطبيق غراس</h1><p>مع غراس الكل في حماس</p></div>' +
+      '<form id="lf" class="sheet"><h2>تسجيل الدخول</h2>' +
+      '<label for="u">اسم المستخدم</label><input id="u" autocomplete="username" autocapitalize="none" spellcheck="false" dir="ltr" required>' +
+      '<label for="p">كلمة المرور</label><input id="p" type="password" autocomplete="current-password" dir="ltr" required>' +
+      '<p id="le" class="err" role="alert">' + esc(msg || '') + '</p><button class="btn primary" type="submit">دخول</button>' +
+      '<p class="muted small center">حساب واحد يعرف صاحبه: طالب، ولي أمر، مشرف، مقيّم</p></form></div>';
+    document.getElementById('lf').addEventListener('submit', async function (e) {
+      e.preventDefault(); var b = e.target.querySelector('button'); b.disabled = true;
+      var u = document.getElementById('u').value.trim().toLowerCase(), p = document.getElementById('p').value;
+      var r = await sb.auth.signInWithPassword({ email: u.indexOf('@') > 0 ? u : u + '@' + DOMAIN, password: p });
+      b.disabled = false;
+      if (r.error) { document.getElementById('le').textContent = 'اسم المستخدم أو كلمة المرور غير صحيحة'; return; }
+      boot(true);
+    });
+  }
+  function viewChangePw() {
+    top.hidden = true; tabsEl.hidden = true;
+    main.innerHTML = '<div class="login"><div class="login-hero"><h1>أهلًا ' + esc(prof.full_name) + '</h1><p>اختر كلمة مرور خاصة فيك قبل المتابعة</p></div>' +
+      '<form id="cf" class="sheet"><h2>كلمة مرور جديدة</h2><label for="n1">كلمة المرور الجديدة (8 خانات على الأقل)</label><input id="n1" type="password" autocomplete="new-password" dir="ltr" minlength="8" required>' +
+      '<label for="n2">أعد كتابتها</label><input id="n2" type="password" autocomplete="new-password" dir="ltr" minlength="8" required><p id="ce" class="err" role="alert"></p><button class="btn primary" type="submit">حفظ والمتابعة</button></form></div>';
+    document.getElementById('cf').addEventListener('submit', async function (e) {
+      e.preventDefault(); var a = document.getElementById('n1').value, b = document.getElementById('n2').value, er = document.getElementById('ce');
+      if (a !== b) { er.textContent = 'الكلمتان غير متطابقتين'; return; }
+      var r = await sb.auth.updateUser({ password: a });
+      if (r.error) { er.textContent = r.error.message; return; }
+      try { await q(sb.rpc('gh_password_changed')); prof.must_change_password = false; start(); } catch (x) { fail(x); }
+    });
+  }
+  async function boot(isLogin) {
+    try {
+      var s = (await sb.auth.getSession()).data.session;
+      if (!s) return viewLogin();
+      loading();
+      var rows = await q(sb.from('gh_profiles').select('*').eq('id', s.user.id));
+      if (!rows.length) { await sb.auth.signOut(); return viewLogin('هذا الحساب غير مفعّل في غراس'); }
+      prof = rows[0];
+      var st = await q(sb.from('gh_settings').select('key,value')); settings = {}; st.forEach(function (x) { settings[x.key] = x.value; });
+      var tr = await q(sb.from('gh_terms').select('*').eq('is_current', true).limit(1)); term = tr[0] || null;
+      sb.from('gh_sessions').insert({ user_id: prof.id, kind: isLogin ? 'login' : 'visit' }).then(function () { });
+      if (prof.must_change_password) return viewChangePw();
+      start();
+    } catch (e) { fail(e); viewLogin('تعذّر الاتصال، حاول مرة ثانية'); }
+  }
+
+  /* ---------- shell & router ---------- */
+  var TABS = {
+    student: [['home', 'بستاني'], ['points', 'درجاتي'], ['leader', 'الأوائل'], ['more', 'المزيد']],
+    parent: [['kid', 'ابني'], ['approve', 'الاعتماد'], ['leader', 'الأوائل'], ['more', 'المزيد']],
+    supervisor: [['record', 'الرصد'], ['attend', 'التحضير'], ['leader', 'الأوائل'], ['more', 'المزيد']],
+    director: [['record', 'الرصد'], ['attend', 'التحضير'], ['users', 'الحسابات'], ['setup', 'الإعدادات'], ['more', 'المزيد']],
+    admin: [['users', 'الحسابات'], ['setup', 'الإعدادات'], ['record', 'الرصد'], ['attend', 'التحضير'], ['more', 'المزيد']],
+    judge: [['judge', 'التقييم'], ['more', 'المزيد']]
+  };
+  var VIEWS = {};
+  function start() {
+    top.hidden = false; tabsEl.hidden = false;
+    top.innerHTML = '<img src="icons/icon-192.png" alt="" width="36" height="36"><div class="who"><b>' + esc(prof.full_name) + '</b><span>' + esc(ROLE_AR[prof.role]) + (term ? ' · ' + esc(term.name) : '') + '</span></div><button class="btn ghost small" id="out" type="button">خروج</button>';
+    document.getElementById('out').addEventListener('click', async function () { await sb.auth.signOut(); prof = null; location.hash = ''; viewLogin(); });
+    document.body.className = 'role-' + prof.role;
+    window.addEventListener('hashchange', route); route();
+  }
+  function route() {
+    if (!prof) return;
+    var tabs = TABS[prof.role], id = (location.hash || '').slice(1) || tabs[0][0];
+    if (!VIEWS[id]) id = tabs[0][0];
+    var inTabs = tabs.some(function (t) { return t[0] === id; });
+    tabsEl.innerHTML = tabs.map(function (t) { return '<a href="#' + t[0] + '"' + ((t[0] === id || (!inTabs && t[0] === 'more')) ? ' aria-current="page"' : '') + '>' + esc(t[1]) + '</a>'; }).join('');
+    loading(); window.scrollTo(0, 0);
+    Promise.resolve(VIEWS[id]()).catch(fail);
+  }
+  function page(title, inner, back) { main.innerHTML = '<div class="pad">' + (back ? '<a class="back" href="#more">‹ رجوع</a>' : '') + (title ? '<h1 class="pt">' + esc(title) + '</h1>' : '') + inner + '</div>'; }
+
+  /* ---------- student ---------- */
+  function hero(sum, name) {
+    var lv = level(sum.drops);
+    return '<section class="hero"><div class="hero-top"><div><span>' + esc(name) + '</span><b>' + esc(lv.name) + '</b></div><div class="chips"><span class="chip drop">' + num(sum.drops) + ' قطرة</span><span class="chip fruit">' + num(sum.fruits) + ' ثمرة</span></div></div>' +
+      '<img class="garden" src="garden/g' + (lv.i + 1) + '.svg" alt="بستان في مرحلة ' + esc(lv.name) + '">' +
+      '<div class="bar"><i style="width:' + lv.pct + '%"></i></div><p>' + (lv.next ? 'باقي ' + num(lv.left) + ' قطرة وتصير «' + esc(lv.next) + '»' : 'وصلت أعلى مستوى') + '</p></section>';
+  }
+  function stats(sum) {
+    var a = sum.attendance || {}, present = (a.early || 0) + (a.asr || 0) + (a.maghrib || 0);
+    return '<div class="stats"><div><b>' + num(sum.rank_club) + ' من ' + num(sum.club_count) + '</b><span>ترتيب النادي</span></div><div><b>' + num(sum.rank_family) + ' من ' + num(sum.family_count) + '</b><span>ترتيب الأسرة</span></div><div><b>' + num(present) + '</b><span>لقاءات حضرتها</span></div><div><b>' + num(a.absent || 0) + '</b><span>غياب بدون عذر</span></div></div>';
+  }
+  VIEWS.home = async function () {
+    var sum = await q(sb.rpc('gh_student_summary', {}));
+    var tasks = await q(sb.from('gh_tasks').select('*').eq('active', true).order('id'));
+    var logs = await q(sb.from('gh_task_logs').select('*').eq('student_id', prof.id).eq('day', today()));
+    var by = {}; logs.forEach(function (l) { by[l.task_id] = l; });
+    var list = tasks.map(function (t) {
+      var l = by[t.id], st = l ? (l.status === 'approved' ? '<span class="tag ok">معتمدة</span>' : l.status === 'rejected' ? '<span class="tag bad">لم تُعتمد</span>' : '<span class="tag wait">بانتظار الاعتماد</span>') : '<button class="btn small primary" data-task="' + t.id + '" type="button">سجّل</button>';
+      return '<li><div><b>' + esc(t.title) + '</b><span>' + (t.drops ? signed(t.drops) + ' قطرة' : 'بدون قطرات') + '</span></div>' + st + '</li>';
+    }).join('');
+    main.innerHTML = hero(sum, 'بستان ' + prof.full_name) + '<div class="pad">' + stats(sum) + card('<h2>سقيا اليوم</h2>' + (list ? '<ul class="rows">' + list + '</ul>' : empty('ما فيه مهام مضافة بعد')));
+    main.querySelectorAll('[data-task]').forEach(function (b) { b.addEventListener('click', async function () { b.disabled = true; try { await q(sb.from('gh_task_logs').insert({ student_id: prof.id, task_id: Number(b.dataset.task) })); toast('تم التسجيل، بانتظار اعتماد ولي الأمر'); VIEWS.home(); } catch (e) { b.disabled = false; fail(e); } }); });
+  };
+  async function pointsList(sid) {
+    var rows = await q(sb.from('gh_points').select('id,title,points,unit,created_at,gh_committees(name)').eq('student_id', sid).order('created_at', { ascending: false }).limit(150));
+    if (!rows.length) return empty('ما انرصدت درجات بعد');
+    return '<ul class="rows">' + rows.map(function (r) { return '<li><div><b>' + esc(r.title) + '</b><span>' + esc(r.gh_committees ? r.gh_committees.name : 'مهام البيت') + ' · ' + esc(when(r.created_at)) + '</span></div><strong>' + signed(r.points) + (r.unit === 'fruit' ? ' ثمرة' : '') + '</strong></li>'; }).join('') + '</ul>';
+  }
+  VIEWS.points = async function () { page('سجل درجاتي', card(await pointsList(prof.id))); };
+
+  /* ---------- leaderboard ---------- */
+  VIEWS.leader = async function (scope, days) {
+    scope = scope || 'club'; days = days || null;
+    var head = '<div class="seg" id="sc">' + [['club', 'النادي'], ['family', 'أسرتي'], ['fams', 'بين الأسر']].map(function (s) { return '<button type="button" data-s="' + s[0] + '" aria-pressed="' + (s[0] === scope) + '">' + s[1] + '</button>'; }).join('') + '</div>';
+    var body;
+    if (scope === 'fams') {
+      var f = await q(sb.rpc('gh_family_board'));
+      body = card('<ul class="rows">' + f.map(function (r) { return '<li><span class="rk r' + r.rank + '">' + r.rank + '</span><div><b>' + esc(r.family) + '</b><span>' + num(r.members) + ' بستانًا</span></div><strong>' + num(r.points) + '</strong></li>'; }).join('') + '</ul>');
+    } else {
+      head += '<div class="seg thin" id="pd">' + [[7, 'هذا الأسبوع'], [0, 'الفصل']].map(function (p) { return '<button type="button" data-d="' + p[0] + '" aria-pressed="' + ((p[0] || null) === days) + '">' + p[1] + '</button>'; }).join('') + '</div>';
+      var rows = await q(sb.rpc('gh_leaderboard', { p_scope: scope, p_days: days }));
+      body = rows.length ? card('<ul class="rows">' + rows.map(function (r) { return '<li class="' + (r.is_me ? 'me' : '') + '"><span class="rk r' + r.rank + '">' + r.rank + '</span><div><b>' + esc(r.full_name) + '</b><span>أسرة ' + esc(r.family || '—') + '</span></div><strong>' + (r.points == null ? '' : num(r.points)) + '</strong></li>'; }).join('') + '</ul>') : card(empty('صفحة الأوائل مخفية حاليًا'));
+    }
+    page('الأوائل', head + body);
+    main.querySelectorAll('#sc button').forEach(function (b) { b.addEventListener('click', function () { VIEWS.leader(b.dataset.s, days).catch(fail); }); });
+    main.querySelectorAll('#pd button').forEach(function (b) { b.addEventListener('click', function () { VIEWS.leader(scope, Number(b.dataset.d) || null).catch(fail); }); });
+  };
+
+  /* ---------- more ---------- */
+  VIEWS.more = function () {
+    var items = [['news', 'أخبار النادي'], ['notif', 'الإشعارات']];
+    if (prof.role === 'student') items.unshift(['mydata', 'لوحتي وبياناتي'], ['checkin', 'التحضير بالموقع']);
+    if (isStaff()) items.push(['leader', 'الأوائل'], ['newsadd', 'نشر خبر']);
+    items.push(['pw', 'تغيير كلمة المرور']);
+    page('المزيد', card('<ul class="menu">' + items.map(function (i) { return '<li><a href="#' + i[0] + '">' + esc(i[1]) + '<span>‹</span></a></li>'; }).join('') + '</ul>') + '<p class="muted small center">الإصدار 0.1 · مع غراس الكل في حماس</p>');
+  };
+  VIEWS.pw = function () { prof.must_change_password = true; viewChangePw(); };
+  VIEWS.news = async function () {
+    var rows = await q(sb.from('gh_news').select('*').eq('published', true).order('pinned', { ascending: false }).order('published_at', { ascending: false }).limit(50));
+    page('أخبار النادي', rows.length ? rows.map(function (n) { return card('<span class="tag">' + esc(n.category) + '</span><h2>' + esc(n.title) + '</h2><p class="body">' + esc(n.body || '') + '</p><span class="muted small">' + esc(when(n.published_at || n.created_at)) + '</span>', n.pinned ? 'lime' : ''); }).join('') : card(empty('ما فيه أخبار منشورة بعد')), true);
+  };
+  VIEWS.newsadd = async function () {
+    if (!isStaff()) return VIEWS.more();
+    page('نشر خبر', card('<form id="nf"><label for="nt">العنوان</label><input id="nt" required maxlength="120"><label for="nc">التصنيف</label><select id="nc"><option>إعلان</option><option>نتائج</option><option>تقرير</option><option>مواعيد</option></select><label for="nb">التفاصيل</label><textarea id="nb" rows="5"></textarea><label class="check"><input type="checkbox" id="np"> تثبيت أعلى الصفحة</label><button class="btn primary" type="submit">نشر الإعلان</button></form>'), true);
+    document.getElementById('nf').addEventListener('submit', async function (e) { e.preventDefault(); try { await q(sb.from('gh_news').insert({ title: document.getElementById('nt').value.trim(), category: document.getElementById('nc').value, body: document.getElementById('nb').value.trim(), pinned: document.getElementById('np').checked, published: true, published_by: prof.id, published_at: new Date().toISOString() })); toast('تم النشر'); location.hash = '#news'; } catch (x) { fail(x); } });
+  };
+  VIEWS.notif = async function () {
+    var rows = await q(sb.from('gh_notifications').select('*').eq('user_id', prof.id).order('created_at', { ascending: false }).limit(80));
+    page('الإشعارات', rows.length ? card('<ul class="rows">' + rows.map(function (n) { return '<li class="' + (n.read_at ? '' : 'me') + '"><div><b>' + esc(n.title) + '</b><span>' + esc(n.body || '') + '</span><span>' + esc(when(n.created_at)) + '</span></div></li>'; }).join('') + '</ul>') : card(empty('ما عندك إشعارات')), true);
+    var un = rows.filter(function (n) { return !n.read_at; }).map(function (n) { return n.id; });
+    if (un.length) sb.from('gh_notifications').update({ read_at: new Date().toISOString() }).in('id', un).then(function () { });
+  };
+  VIEWS.mydata = async function () {
+    var sum = await q(sb.rpc('gh_student_summary', {})), p = sum.profile || {};
+    function kv(k, v) { return '<li><div><span>' + k + '</span></div><strong>' + v + '</strong></li>'; }
+    page('لوحتي', stats(sum) + card('<h2>بياناتي الأساسية</h2><ul class="rows">' + kv('الاسم', esc(p.full_name)) + kv('اسم المستخدم', '<bdi dir="ltr">' + esc(p.username) + '</bdi>') + kv('رقم الهوية', p.national_id_tail ? '<bdi dir="ltr">•••• ' + esc(p.national_id_tail) + '</bdi>' : '—') + kv('تاريخ الميلاد', esc(p.birth_date || '—')) + kv('الصف', esc(GRADE_AR[p.grade] || '—')) + kv('الأسرة', esc(p.family || '—')) + '</ul><p class="muted small">تعديل البيانات عند مدير النظام.</p>'), true);
+  };
+  VIEWS.checkin = function () {
+    var hq = settings.hq || {};
+    page('التحضير بالموقع', card('<h2>' + esc(hq.name || 'مقر النادي') + '</h2><p class="body">اضغط الزر وأنت داخل المقر. الموقع يُقرأ لحظة التحضير فقط.</p><button class="btn primary big" id="ci" type="button">سجّل حضوري الآن</button><p id="cr" class="muted center" role="status"></p>'), true);
+    document.getElementById('ci').addEventListener('click', function () {
+      var out = document.getElementById('cr'), b = this; b.disabled = true; out.textContent = 'جارٍ تحديد موقعك…';
+      if (!navigator.geolocation) { out.textContent = 'جهازك ما يدعم تحديد الموقع'; b.disabled = false; return; }
+      navigator.geolocation.getCurrentPosition(async function (pos) {
+        try {
+          var r = await q(sb.rpc('gh_check_in', { p_lat: pos.coords.latitude, p_lng: pos.coords.longitude }));
+          var msg = r.ok ? 'تم تحضيرك: ' + ATT_AR[r.status] : { outside: 'أنت خارج حدود المقر (تبعد ' + r.distance + ' م)', no_meeting: 'ما فيه لقاء مسجّل اليوم', closed: 'انتهى وقت التحضير الذاتي، راجع لجنة الرصد', already: 'أنت محضّر من قبل' }[r.reason] || 'تعذّر التحضير';
+          out.textContent = msg; toast(msg, !r.ok);
+        } catch (e) { fail(e); out.textContent = ''; }
+        b.disabled = false;
+      }, function () { out.textContent = 'ما قدرنا نقرأ موقعك. اسمح للتطبيق بالوصول للموقع وحاول مرة ثانية'; b.disabled = false; }, { enableHighAccuracy: true, timeout: 15000 });
+    });
+  };
+
+  /* ---------- parent ---------- */
+  async function kids() { if (cache.kids) return cache.kids; var g = await q(sb.from('gh_guardians').select('student_id').eq('parent_id', prof.id)); cache.kids = g.map(function (x) { return x.student_id; }); return cache.kids; }
+  VIEWS.kid = async function (idx) {
+    var ids = await kids(); if (!ids.length) return page('ابني', card(empty('ما فيه طالب مربوط بحسابك. راجع إدارة النادي.')));
+    idx = idx || 0; var sid = ids[idx], sum = await q(sb.rpc('gh_student_summary', { p: sid }));
+    var sw = ids.length > 1 ? '<div class="seg" id="ks">' + ids.map(function (_, i) { return '<button type="button" data-i="' + i + '" aria-pressed="' + (i === idx) + '">الابن ' + (i + 1) + '</button>'; }).join('') + '</div>' : '';
+    main.innerHTML = hero(sum, sum.profile.full_name + ' · أسرة ' + (sum.profile.family || '—')) + '<div class="pad">' + sw + stats(sum) + card('<h2>درجاته</h2>' + await pointsList(sid)) + '</div>';
+    main.querySelectorAll('#ks button').forEach(function (b) { b.addEventListener('click', function () { VIEWS.kid(Number(b.dataset.i)).catch(fail); }); });
+  };
+  VIEWS.approve = async function () {
+    var ids = await kids(); if (!ids.length) return page('الاعتماد', card(empty('ما فيه طالب مربوط بحسابك')));
+    var rows = await q(sb.from('gh_task_logs').select('id,day,status,student_id,gh_tasks(title,drops),gh_profiles!gh_task_logs_student_id_fkey(full_name)').in('student_id', ids).eq('status', 'pending').order('created_at', { ascending: false }));
+    page('بانتظار اعتمادك', rows.length ? card('<ul class="rows">' + rows.map(function (r) { return '<li><div><b>' + esc(r.gh_tasks.title) + '</b><span>' + esc(r.gh_profiles ? r.gh_profiles.full_name : '') + ' · ' + esc(r.day) + '</span></div><span class="acts"><button class="btn small primary" data-a="approved" data-id="' + r.id + '" type="button">اعتماد</button><button class="btn small ghost" data-a="rejected" data-id="' + r.id + '" type="button">لم يتم</button></span></li>'; }).join('') + '</ul>') : card(empty('ما فيه مهام بانتظار اعتمادك')));
+    main.querySelectorAll('[data-a]').forEach(function (b) { b.addEventListener('click', async function () { b.disabled = true; try { await q(sb.from('gh_task_logs').update({ status: b.dataset.a }).eq('id', Number(b.dataset.id))); toast(b.dataset.a === 'approved' ? 'تم الاعتماد وأضيفت القطرات' : 'تم التسجيل'); VIEWS.approve(); } catch (e) { b.disabled = false; fail(e); } }); });
+  };
+
+  /* ---------- staff: record points ---------- */
+  async function refs() {
+    if (cache.refs) return cache.refs;
+    var r = {};
+    r.families = await q(sb.from('gh_families').select('*').order('id'));
+    r.committees = await q(sb.from('gh_committees').select('*').order('id'));
+    r.students = await q(sb.from('gh_profiles').select('id,full_name,family_id,grade,username').eq('role', 'student').eq('status', 'active').order('full_name'));
+    cache.refs = r; return r;
+  }
+  VIEWS.record = async function () {
+    if (!isStaff()) return VIEWS.more();
+    var r = await refs(), rq = sb.from('gh_point_rules').select('*').eq('active', true).order('id');
+    if (!isAdmin()) rq = rq.eq('committee_id', prof.committee_id || -1);
+    var rules = await q(rq);
+    if (!rules.length) return page('رصد الدرجات', card(empty(isAdmin() ? 'ما فيه بنود في لائحة الدرجات' : 'حسابك غير مربوط بلجنة لها بنود. راجع مدير النظام.')));
+    page('رصد الدرجات', card('<label for="rf">الأسرة</label><select id="rf">' + r.families.map(function (f) { return '<option value="' + f.id + '">' + esc(f.name) + '</option>'; }).join('') + '</select>' +
+      '<label for="rr">البند</label><select id="rr">' + rules.map(function (x) { var c = r.committees.filter(function (c) { return c.id === x.committee_id; })[0]; return '<option value="' + x.id + '">' + esc(x.title) + ' (' + (x.points > 0 ? '+' : '') + x.points + ')' + (isAdmin() && c ? ' · ' + esc(c.name) : '') + (x.target === 'family' ? ' · للأسرة' : '') + '</option>'; }).join('') + '</select>' +
+      '<div id="rs"></div><button class="btn primary" id="rb" type="button">رصد</button>'));
+    var fam = document.getElementById('rf'), rule = document.getElementById('rr'), box = document.getElementById('rs');
+    function cur() { return rules.filter(function (x) { return x.id === Number(rule.value); })[0]; }
+    function draw() {
+      if (cur().target === 'family') { box.innerHTML = '<p class="muted">هذا البند يُرصد للأسرة كلها.</p>'; return; }
+      var ss = r.students.filter(function (s) { return s.family_id === Number(fam.value); });
+      box.innerHTML = ss.length ? '<label class="check all"><input type="checkbox" id="ra"> تحديد الكل (' + ss.length + ')</label><div class="picks">' + ss.map(function (s) { return '<label class="check"><input type="checkbox" value="' + s.id + '"> ' + esc(s.full_name) + '</label>'; }).join('') + '</div>' : empty('ما فيه طلاب في هذه الأسرة بعد');
+      var all = document.getElementById('ra'); if (all) all.addEventListener('change', function () { box.querySelectorAll('.picks input').forEach(function (i) { i.checked = all.checked; }); });
+    }
+    fam.addEventListener('change', draw); rule.addEventListener('change', draw); draw();
+    document.getElementById('rb').addEventListener('click', async function () {
+      var x = cur(), b = this, rowsIns;
+      if (!term) return toast('ما فيه فصل حالي محدد', true);
+      if (x.target === 'family') rowsIns = [{ term_id: term.id, family_id: Number(fam.value), committee_id: x.committee_id, rule_id: x.id, title: x.title, points: x.points, recorded_by: prof.id }];
+      else rowsIns = Array.prototype.map.call(box.querySelectorAll('.picks input:checked'), function (i) { return { term_id: term.id, student_id: i.value, committee_id: x.committee_id, rule_id: x.id, title: x.title, points: x.points, recorded_by: prof.id }; });
+      if (!rowsIns.length) return toast('اختر طالبًا واحدًا على الأقل', true);
+      b.disabled = true;
+      try { await q(sb.from('gh_points').insert(rowsIns)); toast('تم رصد «' + x.title + '» لـ ' + rowsIns.length); draw(); } catch (e) { fail(e); }
+      b.disabled = false;
+    });
+  };
+  VIEWS.attend = async function () {
+    if (!isStaff()) return VIEWS.more();
+    var r = await refs(), weeks = term ? await q(sb.from('gh_weeks').select('*').eq('term_id', term.id).order('week_no')) : [];
+    if (!weeks.length) return page('تحضير اللقاء', card(empty('ما فيه أسابيع مضافة للفصل. يضيفها مدير النظام من الإعدادات.')));
+    page('تحضير اللقاء', card('<label for="aw">الأسبوع</label><select id="aw">' + weeks.map(function (w) { return '<option value="' + w.id + '">الأسبوع ' + w.week_no + ' · ' + esc(w.hijri_date || w.g_date || '') + ' · ' + esc(KIND_AR[w.kind]) + '</option>'; }).join('') + '</select><label for="af">الأسرة</label><select id="af">' + r.families.map(function (f) { return '<option value="' + f.id + '">' + esc(f.name) + '</option>'; }).join('') + '</select>') + '<div id="al"></div>');
+    var wk = document.getElementById('aw'), fam = document.getElementById('af'), box = document.getElementById('al');
+    var td = today(), cw = weeks.filter(function (w) { return w.g_date === td; })[0]; if (cw) wk.value = cw.id;
+    async function draw() {
+      var ss = r.students.filter(function (s) { return s.family_id === Number(fam.value); });
+      if (!ss.length) { box.innerHTML = card(empty('ما فيه طلاب في هذه الأسرة بعد')); return; }
+      var att = await q(sb.from('gh_attendance').select('student_id,status,method').eq('week_id', Number(wk.value)).in('student_id', ss.map(function (s) { return s.id; })));
+      var by = {}; att.forEach(function (a) { by[a.student_id] = a; });
+      box.innerHTML = card('<ul class="rows att">' + ss.map(function (s) { var a = by[s.id]; return '<li><div><b>' + esc(s.full_name) + '</b><span>' + (a ? (a.method === 'self' ? 'حضّر نفسه' : 'رصد المشرف') : 'لم يُرصد') + '</span></div><div class="seg thin" data-s="' + s.id + '">' + ['early', 'asr', 'maghrib', 'excused', 'absent'].map(function (k) { return '<button type="button" data-k="' + k + '" aria-pressed="' + (a && a.status === k) + '">' + ATT_AR[k] + '</button>'; }).join('') + '</div></li>'; }).join('') + '</ul>');
+      box.querySelectorAll('.seg button').forEach(function (b) { b.addEventListener('click', async function () { try { await q(sb.from('gh_attendance').upsert({ student_id: b.parentNode.dataset.s, week_id: Number(wk.value), status: b.dataset.k, method: 'supervisor', recorded_by: prof.id }, { onConflict: 'student_id,week_id' })); b.parentNode.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); toast('تم'); } catch (e) { fail(e); } }); });
+    }
+    wk.addEventListener('change', function () { draw().catch(fail); }); fam.addEventListener('change', function () { draw().catch(fail); }); await draw();
+  };
+
+  /* ---------- admin: accounts ---------- */
+  async function fn(body) { var r = await sb.functions.invoke('gh-admin', { body: body }); if (r.error) throw r.error; if (r.data && r.data.error) throw new Error(r.data.error); return r.data; }
+  function creds(list) {
+    var ok = list.filter(function (x) { return x.ok; }), bad = list.filter(function (x) { return !x.ok; });
+    return '<section class="card lime"><h2>بيانات الدخول (' + ok.length + ')</h2><p class="body">احفظها أو اطبعها الآن. كلمات المرور المؤقتة لا تُعرض مرة ثانية.</p><button class="btn primary" type="button" id="pr">طباعة البطاقات</button></section>' +
+      '<div class="cards">' + ok.map(function (x) { return '<div class="pcard"><div class="pc-h"><b>تطبيق غراس</b><span>' + esc(ROLE_AR[x.role]) + '</span></div><div class="pc-b"><strong>' + esc(x.full_name) + '</strong><div><span>اسم المستخدم</span><bdi dir="ltr">' + esc(x.username) + '</bdi></div><div><span>كلمة المرور المؤقتة</span><bdi dir="ltr">' + esc(x.password) + '</bdi></div><small>غيّر كلمة المرور عند أول دخول. الرابط: <bdi dir="ltr">' + esc(location.origin + location.pathname) + '</bdi></small></div></div>'; }).join('') + '</div>' +
+      (bad.length ? card('<h2>لم تُنشأ (' + bad.length + ')</h2><ul class="rows">' + bad.map(function (x) { return '<li><div><b dir="ltr">' + esc(x.username) + '</b><span>' + esc(x.error) + '</span></div></li>'; }).join('') + '</ul>') : '');
+  }
+  VIEWS.users = async function () {
+    if (!isAdmin()) return VIEWS.more();
+    cache.refs = null; var r = await refs();
+    var all = await q(sb.from('gh_profiles').select('id,username,full_name,role,family_id,committee_id,grade,status').order('role').order('full_name'));
+    var famOpt = '<option value="">—</option>' + r.families.map(function (f) { return '<option value="' + f.id + '">' + esc(f.name) + '</option>'; }).join('');
+    var comOpt = '<option value="">—</option>' + r.committees.map(function (c) { return '<option value="' + c.id + '">' + esc(c.name) + '</option>'; }).join('');
+    page('الحسابات', '<div class="seg" id="us"><button type="button" data-v="list" aria-pressed="true">القائمة (' + all.length + ')</button><button type="button" data-v="one" aria-pressed="false">حساب جديد</button><button type="button" data-v="bulk" aria-pressed="false">إضافة طلاب</button></div><div id="ub"></div><div id="uo"></div>');
+    var box = document.getElementById('ub'), out = document.getElementById('uo');
+    function fname(id) { var f = r.families.filter(function (x) { return x.id === id; })[0]; return f ? f.name : ''; }
+    function list() {
+      box.innerHTML = card('<label for="uq">بحث</label><input id="uq" placeholder="الاسم أو اسم المستخدم"><ul class="rows" id="ul"></ul>');
+      function d() { var s = document.getElementById('uq').value.trim(); document.getElementById('ul').innerHTML = all.filter(function (u) { return !s || u.full_name.indexOf(s) >= 0 || u.username.indexOf(s.toLowerCase()) >= 0; }).slice(0, 120).map(function (u) { return '<li><div><b>' + esc(u.full_name) + '</b><span><bdi dir="ltr">' + esc(u.username) + '</bdi> · ' + esc(ROLE_AR[u.role]) + (u.family_id ? ' · ' + esc(fname(u.family_id)) : '') + (u.grade ? ' · ' + esc(GRADE_AR[u.grade]) : '') + '</span></div><button class="btn small ghost" data-reset="' + u.id + '" type="button">كلمة مرور جديدة</button></li>'; }).join('') || '<li>' + empty('لا نتائج') + '</li>'; bind(); }
+      function bind() { box.querySelectorAll('[data-reset]').forEach(function (b) { b.addEventListener('click', async function () { b.disabled = true; try { var x = await fn({ action: 'reset_password', user_id: b.dataset.reset }); out.innerHTML = card('<h2>كلمة مرور مؤقتة جديدة</h2><p class="body"><bdi dir="ltr">' + esc(x.username) + '</bdi> : <bdi dir="ltr"><b>' + esc(x.password) + '</b></bdi></p>', 'lime'); } catch (e) { fail(e); } b.disabled = false; }); }); }
+      document.getElementById('uq').addEventListener('input', d); d();
+    }
+    function one() {
+      box.innerHTML = card('<form id="of"><label for="on">الاسم الكامل</label><input id="on" required><label for="ou">اسم المستخدم (حروف إنجليزية صغيرة وأرقام)</label><input id="ou" dir="ltr" autocapitalize="none" pattern="[a-z0-9][a-z0-9._-]{2,30}" required>' +
+        '<label for="or">نوع الحساب</label><select id="or"><option value="student">طالب</option><option value="parent">ولي أمر</option><option value="supervisor">مشرف لجنة</option><option value="judge">مقيّم</option><option value="director">مدير النادي</option>' + (prof.role === 'admin' ? '<option value="admin">مدير نظام</option>' : '') + '</select>' +
+        '<label for="ofa">الأسرة (للطالب)</label><select id="ofa">' + famOpt + '</select><label for="og">الصف (للطالب)</label><select id="og"><option value="">—</option><option value="m1">أول متوسط</option><option value="m2">ثاني متوسط</option><option value="m3">ثالث متوسط</option></select>' +
+        '<label for="oc">اللجنة (للمشرف)</label><select id="oc">' + comOpt + '</select><label for="ok">اسم مستخدم الابن (لولي الأمر)</label><input id="ok" dir="ltr" autocapitalize="none">' +
+        '<label for="oi">رقم الهوية (اختياري)</label><input id="oi" dir="ltr" inputmode="numeric"><label for="ob">تاريخ الميلاد (اختياري)</label><input id="ob" type="date"><button class="btn primary" type="submit">إنشاء الحساب</button></form>');
+      document.getElementById('of').addEventListener('submit', async function (e) {
+        e.preventDefault(); var v = function (i) { return document.getElementById(i).value.trim(); }, b = e.target.querySelector('button'); b.disabled = true;
+        try { var x = await fn({ action: 'create_users', items: [{ full_name: v('on'), username: v('ou'), role: v('or'), family_id: Number(v('ofa')) || null, grade: v('og') || null, committee_id: Number(v('oc')) || null, child_username: v('ok') || null, national_id: v('oi') || null, birth_date: v('ob') || null }] }); out.innerHTML = creds(x.results); bindPrint(); e.target.reset(); } catch (er) { fail(er); }
+        b.disabled = false;
+      });
+    }
+    function bulk() {
+      box.innerHTML = card('<h2>إضافة طلاب أسرة كاملة</h2><p class="body">اكتب أو الصق اسمًا في كل سطر. يُنشأ لكل طالب حسابه، وحساب لولي أمره إن اخترت.</p><label for="bf">الأسرة</label><select id="bf">' + r.families.map(function (f) { return '<option value="' + f.id + '">' + esc(f.name) + '</option>'; }).join('') + '</select><label for="bg">الصف</label><select id="bg"><option value="m1">أول متوسط</option><option value="m2">ثاني متوسط</option><option value="m3">ثالث متوسط</option></select><label for="bn">الأسماء</label><textarea id="bn" rows="8" placeholder="اسم الطالب الأول&#10;اسم الطالب الثاني"></textarea><label class="check"><input type="checkbox" id="bp" checked> إنشاء حساب ولي أمر لكل طالب</label><button class="btn primary" id="bb" type="button">إنشاء الحسابات</button>');
+      document.getElementById('bb').addEventListener('click', async function () {
+        var names = document.getElementById('bn').value.split('\n').map(function (s) { return s.trim(); }).filter(Boolean), b = this;
+        if (!names.length) return toast('اكتب اسمًا واحدًا على الأقل', true);
+        if (names.length > 60) return toast('الحد 60 اسمًا في المرة', true);
+        var base = 1001 + all.filter(function (u) { return u.role === 'student'; }).length, items = [], fam = Number(document.getElementById('bf').value), gr = document.getElementById('bg').value, withP = document.getElementById('bp').checked;
+        var taken = {}; all.forEach(function (u) { taken[u.username] = 1; });
+        names.forEach(function (n) { while (taken['gh' + base]) base++; var u = 'gh' + base; taken[u] = 1; items.push({ full_name: n, username: u, role: 'student', family_id: fam, grade: gr }); if (withP) items.push({ full_name: 'ولي أمر ' + n, username: 'gp' + base, role: 'parent', child_username: u }); base++; });
+        b.disabled = true; b.textContent = 'جارٍ الإنشاء…';
+        try { var x = await fn({ action: 'create_users', items: items }); out.innerHTML = creds(x.results); bindPrint(); cache.refs = null; } catch (er) { fail(er); }
+        b.disabled = false; b.textContent = 'إنشاء الحسابات';
+      });
+    }
+    function bindPrint() { var p = document.getElementById('pr'); if (p) p.addEventListener('click', function () { window.print(); }); out.scrollIntoView({ behavior: 'smooth' }); }
+    var modes = { list: list, one: one, bulk: bulk };
+    main.querySelectorAll('#us button').forEach(function (b) { b.addEventListener('click', function () { main.querySelectorAll('#us button').forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); out.innerHTML = ''; modes[b.dataset.v](); }); });
+    list();
+  };
+
+  /* ---------- admin: setup ---------- */
+  VIEWS.setup = async function () {
+    if (!isAdmin()) return VIEWS.more();
+    var weeks = term ? await q(sb.from('gh_weeks').select('*').eq('term_id', term.id).order('week_no')) : [], lb = settings.leaderboard || {}, hq = settings.hq || {}, bands = settings.checkin_bands || {};
+    function opt(v, t, c) { return '<option value="' + v + '"' + (c === v ? ' selected' : '') + '>' + t + '</option>'; }
+    page('الإعدادات',
+      card('<h2>الفصل الحالي</h2><form id="tf"><label for="tn">اسم الفصل</label><input id="tn" value="' + esc(term ? term.name : '') + '" required><div class="two"><div><label for="ts">يبدأ (ميلادي)</label><input id="ts" type="date" value="' + esc(term && term.starts_on || '') + '"></div><div><label for="te">ينتهي (ميلادي)</label><input id="te" type="date" value="' + esc(term && term.ends_on || '') + '"></div></div><button class="btn primary" type="submit">حفظ</button></form>') +
+      card('<h2>أسابيع الفصل (' + weeks.length + ')</h2>' + (weeks.length ? '<ul class="rows">' + weeks.map(function (w) { return '<li><div><b>الأسبوع ' + w.week_no + '</b><span>' + esc(w.g_date || '') + (w.hijri_date ? ' · ' + esc(w.hijri_date) + 'هـ' : '') + ' · ' + esc(KIND_AR[w.kind]) + '</span></div><button class="btn small ghost" data-delw="' + w.id + '" type="button">حذف</button></li>'; }).join('') + '</ul>' : empty('ما فيه أسابيع بعد')) +
+        '<form id="wf"><div class="two"><div><label for="wn">رقم الأسبوع</label><input id="wn" type="number" min="1" max="60" value="' + (weeks.length + 1) + '" required></div><div><label for="wk">النوع</label><select id="wk">' + Object.keys(KIND_AR).map(function (k) { return opt(k, KIND_AR[k], 'meeting'); }).join('') + '</select></div></div><div class="two"><div><label for="wd">تاريخ اللقاء (ميلادي)</label><input id="wd" type="date" required></div><div><label for="wh">الهجري (اختياري)</label><input id="wh" dir="ltr" placeholder="1448/06/10"></div></div><button class="btn primary" type="submit">إضافة أسبوع</button></form>') +
+      card('<h2>عرض الأوائل</h2><form id="lf2"><label for="ls">من يظهر للطلاب</label><select id="ls">' + opt('all', 'جميع الطلاب', lb.show) + opt('top10', 'العشرة الأوائل فقط', lb.show) + opt('top3', 'الثلاثة الأوائل فقط', lb.show) + opt('hidden', 'إخفاء الجميع', lb.show) + '</select><label class="check"><input type="checkbox" id="lp"' + (lb.show_points !== false ? ' checked' : '') + '> إظهار الدرجات بجانب الأسماء</label><button class="btn primary" type="submit">حفظ</button></form>') +
+      card('<h2>التحضير بالموقع</h2><form id="hf"><p class="body">' + esc(hq.name || '') + '</p><label for="hr">نصف قطر النطاق حول المقر (متر)</label><input id="hr" type="number" min="30" max="1000" value="' + esc(hq.fallback_radius_m || 150) + '"><div class="two"><div><label for="b1">المبكر حتى</label><input id="b1" type="time" value="' + esc(bands.early_until || '') + '"></div><div><label for="b2">العصر حتى</label><input id="b2" type="time" value="' + esc(bands.asr_until || '') + '"></div></div><label for="b3">المغرب حتى</label><input id="b3" type="time" value="' + esc(bands.maghrib_until || '') + '"><button class="btn primary" type="submit">حفظ</button></form>'));
+    async function saveSetting(k, v) { await q(sb.from('gh_settings').upsert({ key: k, value: v, updated_at: new Date().toISOString() })); settings[k] = v; toast('تم الحفظ'); }
+    document.getElementById('tf').addEventListener('submit', async function (e) { e.preventDefault(); try { var d = { name: document.getElementById('tn').value.trim(), starts_on: document.getElementById('ts').value || null, ends_on: document.getElementById('te').value || null }; if (term) { await q(sb.from('gh_terms').update(d).eq('id', term.id)); Object.assign(term, d); } else { d.is_current = true; term = (await q(sb.from('gh_terms').insert(d).select()))[0]; } toast('تم الحفظ'); } catch (x) { fail(x); } });
+    document.getElementById('wf').addEventListener('submit', async function (e) { e.preventDefault(); if (!term) return toast('احفظ الفصل أولًا', true); try { await q(sb.from('gh_weeks').insert({ term_id: term.id, week_no: Number(document.getElementById('wn').value), kind: document.getElementById('wk').value, g_date: document.getElementById('wd').value, hijri_date: document.getElementById('wh').value.trim() || null })); toast('تمت الإضافة'); VIEWS.setup(); } catch (x) { fail(x); } });
+    main.querySelectorAll('[data-delw]').forEach(function (b) { b.addEventListener('click', async function () { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'تأكيد الحذف'; return; } try { await q(sb.from('gh_weeks').delete().eq('id', Number(b.dataset.delw))); VIEWS.setup(); } catch (x) { fail(x); } }); });
+    document.getElementById('lf2').addEventListener('submit', function (e) { e.preventDefault(); saveSetting('leaderboard', Object.assign({}, lb, { show: document.getElementById('ls').value, show_points: document.getElementById('lp').checked })).catch(fail); });
+    document.getElementById('hf').addEventListener('submit', function (e) { e.preventDefault(); Promise.all([saveSetting('hq', Object.assign({}, hq, { fallback_radius_m: Number(document.getElementById('hr').value) || 150 })), saveSetting('checkin_bands', { early_until: document.getElementById('b1').value, asr_until: document.getElementById('b2').value, maghrib_until: document.getElementById('b3').value })]).catch(fail); });
+  };
+
+  VIEWS.judge = function () { page('التقييم', card('<h2>قريبًا</h2><p class="body">صفحات تقييم المسابقات تنضاف في الإصدار القادم.</p>')); };
+
+  sb.auth.onAuthStateChange(function (ev) { if (ev === 'SIGNED_OUT') { prof = null; cache = {}; } });
+  boot(false);
+})();
