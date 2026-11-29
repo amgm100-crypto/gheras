@@ -208,3 +208,32 @@ button.mcard{border:0;background:none;padding:0;font:inherit;text-align:start;cu
 #lb p{margin:0;color:#fff;font-family:'Alexandria',sans-serif;font-weight:700;text-align:center}
 .login-hero .media+.media{margin-top:10px}
 @media (min-width:900px){.gal{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* ===== الصور ضمن التصميم ===== */
+.lh-bg{position:absolute;inset:0;z-index:-2;animation:none!important;opacity:1!important;transform:none!important}
+.lh-bg i{position:absolute;inset:-4%;background-size:cover;background-position:center;opacity:0;animation:lhfade 28s linear infinite;filter:saturate(.7)}
+.lh-bg i:nth-child(2){animation-delay:7s}.lh-bg i:nth-child(3){animation-delay:14s}.lh-bg i:nth-child(4){animation-delay:21s}
+.lh-bg::after{content:"";position:absolute;inset:0;background:radial-gradient(90% 60% at 50% 30%,rgba(18,53,31,.62),rgba(18,53,31,.9) 75%),linear-gradient(rgba(18,53,31,.35),rgba(11,36,22,.96))}
+.night .lh-bg::after{background:radial-gradient(90% 60% at 50% 30%,rgba(11,36,22,.7),rgba(11,36,22,.93) 75%),linear-gradient(rgba(11,36,22,.45),rgba(7,24,14,.97))}
+.login-hero,.night .login-hero{background:var(--forest)}
+@keyframes lhfade{0%{opacity:0;transform:scale(1)}4%{opacity:1}25%{opacity:1}30%{opacity:0;transform:scale(1.09)}100%{opacity:0}}
+.cover{position:relative;height:190px;overflow:hidden;border-radius:0 0 32px 32px;background:var(--forest);isolation:isolate}
+.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;animation:kb 18s ease-out both}
+.cover::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(rgba(18,53,31,.25),rgba(18,53,31,.5) 45%,rgba(14,31,21,.94))}
+.cover-in{position:absolute;inset:auto 0 0 0;padding:16px 18px;color:#fff;display:flex;flex-direction:column;gap:2px}
+.cover h1{font-size:26px;text-shadow:0 2px 12px rgba(0,0,0,.35)}
+.cover p{margin:0;color:var(--lime);font-family:'Alexandria',sans-serif;font-weight:700;font-size:13.5px}
+.cback{position:absolute;top:-112px;inset-inline-start:16px;background:rgba(14,31,21,.55);color:#fff;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700;text-decoration:none;backdrop-filter:blur(6px)}
+.moment{position:relative;border:0;padding:0;border-radius:22px;overflow:hidden;cursor:pointer;aspect-ratio:16/9;display:block;width:100%;background:var(--forest);font:inherit;box-shadow:0 8px 24px rgba(14,31,21,.14)}
+.moment img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .6s}
+.moment:hover img{transform:scale(1.04)}
+.moment span{position:absolute;inset:auto 0 0 0;padding:28px 16px 14px;background:linear-gradient(transparent,rgba(14,31,21,.9));color:#fff;display:flex;flex-direction:column;align-items:flex-start;text-align:start}
+.moment small{background:var(--lime);color:var(--ink);border-radius:999px;padding:2px 10px;font-size:11.5px;font-weight:700;margin-bottom:4px}
+.moment b{font-family:'Alexandria',sans-serif;font-size:16px}
+@keyframes kb{from{transform:scale(1.12)}to{transform:scale(1)}}
+@media (min-width:900px){
+  .cover{height:250px;margin:24px 28px 0;border-radius:28px}
+  .cover-in{padding:26px 30px}.cover h1{font-size:36px}.cover p{font-size:15px}
+  .cback{top:-160px;inset-inline-start:26px}
+  .moment{aspect-ratio:21/8}
+}
