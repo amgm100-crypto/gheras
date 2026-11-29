@@ -116,3 +116,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--deep);ba
 }
 body:not([class^=role]) #main{max-width:none}
 @media (min-width:900px){.login-hero{flex:1.2}.sheet{width:min(520px,42vw)}}
+.grid2{display:grid;grid-template-columns:1fr;gap:14px}
+.bar.lt{background:var(--bg);height:8px;margin-top:6px}.bar.lt i{background:var(--deep)}
+@media (min-width:900px){.grid2{grid-template-columns:1fr 1fr;gap:18px;align-items:start}}
+.stats b span{font-size:inherit}.stats b .pos{color:var(--deep)}.stats b .neg{color:var(--bad)}

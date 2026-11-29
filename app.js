@@ -81,8 +81,8 @@
     student: [['home', 'بستاني'], ['points', 'درجاتي'], ['leader', 'الأوائل'], ['more', 'المزيد']],
     parent: [['kid', 'ابني'], ['approve', 'الاعتماد'], ['leader', 'الأوائل'], ['more', 'المزيد']],
     supervisor: [['record', 'الرصد'], ['attend', 'التحضير'], ['leader', 'الأوائل'], ['more', 'المزيد']],
-    director: [['record', 'الرصد'], ['attend', 'التحضير'], ['users', 'الحسابات'], ['setup', 'الإعدادات'], ['more', 'المزيد']],
-    admin: [['users', 'الحسابات'], ['setup', 'الإعدادات'], ['record', 'الرصد'], ['attend', 'التحضير'], ['more', 'المزيد']],
+    director: [['dash', 'اللوحة'], ['record', 'الرصد'], ['attend', 'التحضير'], ['users', 'الحسابات'], ['more', 'المزيد']],
+    admin: [['dash', 'اللوحة'], ['users', 'الحسابات'], ['record', 'الرصد'], ['attend', 'التحضير'], ['more', 'المزيد']],
     judge: [['judge', 'التقييم'], ['more', 'المزيد']]
   };
   var VIEWS = {};
@@ -157,6 +157,8 @@
     var items = [['news', 'أخبار النادي'], ['notif', 'الإشعارات']];
     if (prof.role === 'student') items.unshift(['mydata', 'لوحتي وبياناتي'], ['checkin', 'التحضير بالموقع']);
     if (isStaff()) items.push(['leader', 'الأوائل'], ['newsadd', 'نشر خبر']);
+    if (prof.role === 'supervisor') items.unshift(['dash', 'لوحة البيانات']);
+    if (isAdmin()) items.unshift(['setup', 'الإعدادات']);
     items.push(['pw', 'تغيير كلمة المرور']);
     page('المزيد', card('<ul class="menu">' + items.map(function (i) { return '<li><a href="#' + i[0] + '">' + esc(i[1]) + '<span>‹</span></a></li>'; }).join('') + '</ul>') + '<p class="muted small center">الإصدار 0.1 · مع غراس الكل في حماس</p>');
   };
@@ -268,6 +270,41 @@
       box.querySelectorAll('.seg button').forEach(function (b) { b.addEventListener('click', async function () { try { await q(sb.from('gh_attendance').upsert({ student_id: b.parentNode.dataset.s, week_id: Number(wk.value), status: b.dataset.k, method: 'supervisor', recorded_by: prof.id }, { onConflict: 'student_id,week_id' })); b.parentNode.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); toast('تم'); } catch (e) { fail(e); } }); });
     }
     wk.addEventListener('change', function () { draw().catch(fail); }); fam.addEventListener('change', function () { draw().catch(fail); }); await draw();
+  };
+
+
+  /* ---------- admin: dashboard ---------- */
+  VIEWS.dash = async function () {
+    if (!isStaff()) return VIEWS.more();
+    var d0 = new Date(); d0.setHours(0, 0, 0, 0); var d7 = new Date(Date.now() - 7 * 864e5);
+    var res = await Promise.all([
+      q(sb.from('gh_profiles').select('id,role,family_id,status')),
+      q(sb.from('gh_sessions').select('user_id,created_at').gte('created_at', d7.toISOString()).limit(5000)),
+      q(sb.rpc('gh_family_board')),
+      q(sb.rpc('gh_leaderboard', { p_scope: 'club', p_days: null })),
+      q(sb.from('gh_task_logs').select('id').eq('status', 'pending').limit(2000)),
+      q(sb.from('gh_points').select('points,unit,created_at').gte('created_at', d7.toISOString()).limit(5000)),
+      term ? q(sb.from('gh_weeks').select('id,week_no,g_date').eq('term_id', term.id).order('week_no')) : []
+    ]);
+    var ps = res[0], ss = res[1], fams = res[2], lead = res[3] || [], pend = res[4], pts = res[5], weeks = res[6];
+    function cnt(r) { return ps.filter(function (p) { return p.role === r && p.status !== 'archived'; }).length; }
+    var uToday = {}, uWeek = {}; ss.forEach(function (x) { uWeek[x.user_id] = 1; if (new Date(x.created_at) >= d0) uToday[x.user_id] = 1; });
+    var plus = 0, minus = 0; pts.forEach(function (p) { if (p.unit === 'fruit') return; if (p.points > 0) plus += p.points; else minus += p.points; });
+    var td = today(), past = weeks.filter(function (w) { return w.g_date && w.g_date <= td; }), lw = past[past.length - 1], att = [];
+    if (lw) att = await q(sb.from('gh_attendance').select('status').eq('week_id', lw.id));
+    var ac = {}; att.forEach(function (a) { ac[a.status] = (ac[a.status] || 0) + 1; });
+    var nSt = cnt('student'), present = (ac.early || 0) + (ac.asr || 0) + (ac.maghrib || 0);
+    function tile(v, t) { return '<div><b>' + v + '</b><span>' + t + '</span></div>'; }
+    var maxF = Math.max.apply(null, fams.map(function (f) { return Number(f.points) || 0; }).concat([1]));
+    page('لوحة البيانات',
+      '<div class="stats">' + tile(num(nSt), 'طالب') + tile(num(cnt('parent')), 'ولي أمر') + tile(num(cnt('supervisor') + cnt('director')), 'مشرف') + tile(num(cnt('judge')), 'مقيّم') + '</div>' +
+      '<div class="stats">' + tile(num(Object.keys(uToday).length), 'دخلوا اليوم') + tile(num(Object.keys(uWeek).length), 'دخلوا آخر 7 أيام') + tile('<span class="pos">' + num(plus) + '</span>', 'قطرات مرصودة آخر 7 أيام') + tile('<span class="neg">' + num(Math.abs(minus)) + '</span>', 'خصومات آخر 7 أيام') + '</div>' +
+      '<div class="grid2">' +
+      card('<h2>ترتيب الأسر</h2>' + (fams.length ? '<ul class="rows">' + fams.map(function (f) { return '<li><span class="rk r' + f.rank + '">' + f.rank + '</span><div><b>' + esc(f.family) + '</b><span>' + num(f.members) + ' طالبًا</span><div class="bar lt"><i style="width:' + Math.max(2, Math.round((Number(f.points) || 0) * 100 / maxF)) + '%"></i></div></div><strong>' + num(f.points) + '</strong></li>'; }).join('') + '</ul>' : empty('لا بيانات'))) +
+      card('<h2>' + (lw ? 'حضور الأسبوع ' + lw.week_no : 'حضور آخر لقاء') + '</h2>' + (lw ? '<ul class="rows">' + ['early', 'asr', 'maghrib', 'excused', 'absent'].map(function (k) { return '<li><div><b>' + ATT_AR[k] + '</b></div><strong>' + num(ac[k] || 0) + '</strong></li>'; }).join('') + '<li><div><b>لم يُرصد</b></div><strong>' + num(Math.max(0, nSt - att.length)) + '</strong></li></ul><p class="muted small">نسبة الحضور: ' + num(nSt ? Math.round(present * 100 / nSt) : 0) + '%</p>' : empty('ما فيه لقاء مضى في هذا الفصل بعد'))) +
+      card('<h2>أعلى خمسة طلاب</h2>' + (lead.length ? '<ul class="rows">' + lead.slice(0, 5).map(function (r) { return '<li><span class="rk r' + r.rank + '">' + r.rank + '</span><div><b>' + esc(r.full_name) + '</b><span>أسرة ' + esc(r.family || '—') + '</span></div><strong>' + (r.points == null ? '' : num(r.points)) + '</strong></li>'; }).join('') + '</ul><a class="btn ghost small" href="#leader">القائمة كاملة</a>' : empty('ما فيه طلاب بعد'))) +
+      card('<h2>يحتاج متابعة</h2><ul class="rows"><li><div><b>مهام بانتظار اعتماد ولي الأمر</b></div><strong>' + num(pend.length) + '</strong></li><li><div><b>طلاب ما دخلوا آخر 7 أيام</b></div><strong>' + num(ps.filter(function (p) { return p.role === 'student' && p.status !== 'archived' && !uWeek[p.id]; }).length) + '</strong></li><li><div><b>أولياء أمور ما دخلوا آخر 7 أيام</b></div><strong>' + num(ps.filter(function (p) { return p.role === 'parent' && !uWeek[p.id]; }).length) + '</strong></li><li><div><b>أسابيع الفصل المضافة</b></div><strong>' + num(weeks.length) + '</strong></li></ul>') +
+      '</div>');
   };
 
   /* ---------- admin: accounts ---------- */
