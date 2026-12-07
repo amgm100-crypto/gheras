@@ -654,7 +654,7 @@
         pg.innerHTML = '<div class="pg-top"><b>' + (mineN === tot && tot ? 'أكملت تقييم كل البرامج 🎉' : 'قيّمت ' + mineN + ' من ' + tot + ' برنامج') + '</b><span id="evsaved">' + (S.saved || '') + '</span></div><div class="pg-bar"><i style="width:' + pc + '%"></i></div>' +
           '<div class="pg-acts"><button type="button" id="evnext"' + (mineN === tot ? ' disabled' : '') + '>التالي غير المقيّم ←</button><label class="check"><input type="checkbox" id="evopen"' + (S.onlyOpen ? ' checked' : '') + '> إظهار غير المقيّم فقط</label></div>';
       } else { pg.hidden = true; pg.innerHTML = ''; }
-      if (kid) { var t2 = host.querySelector('textarea.ev-note[data-k="' + CSS.escape(kid) + '"]'); if (t2) { t2.value = keep.value; t2.focus(); } }
+      if (kid) { var t2 = host.querySelector('textarea.ev-note[data-k="' + CSS.escape(kid) + '"]'); if (t2) { var ss = keep.selectionStart, se = keep.selectionEnd; t2.value = keep.value; t2.focus(); try { t2.setSelectionRange(ss, se); } catch (x) { } } }
     }
     var root = main.querySelector('.ev');
     draw();
@@ -781,7 +781,16 @@
     root.addEventListener('change', function (e) { if (e.target.id === 'evopen') { S.onlyOpen = e.target.checked; S.justRated = null; draw(); } });
     root.addEventListener('keydown', function (e) { var f = e.target.closest('.ev-pf'); if (f && e.key === 'Enter') { e.preventDefault(); var bb = f.querySelector('[data-act=add],[data-act=save]'); if (bb) bb.click(); } if (f && e.key === 'Escape' && S.editing) { S.editing = null; draw(); } });
     var timers = {};
-    root.addEventListener('input', function (e) { var t = e.target.closest('textarea.ev-note'); if (!t) return; clearTimeout(timers[t.dataset.k]); timers[t.dataset.k] = setTimeout(function () { setRate(t.dataset.k, { note: t.value.trim().slice(0, 600) }); }, 700); });
+    async function setNote(pid, note) {
+      var cur = Object.assign({ program_id: pid, value: 0, note: '' }, S.rates[pid] || {}, { note: note, by_user: prof.id, by_name: prof.full_name, updated_at: new Date().toISOString() });
+      if ((S.rates[pid] || {}).note === note) return;
+      S.rates[pid] = cur; S.allRates = S.allRates.filter(function (x) { return !(x.program_id === pid && x.by_user === prof.id); }).concat([cur]);
+      var sv = document.getElementById('evsaved'); if (sv) sv.textContent = 'جارٍ الحفظ…';
+      try { await q(sb.from('gh_eval_ratings').upsert({ program_id: pid, value: cur.value, note: note, by_user: prof.id, by_name: prof.full_name, updated_at: cur.updated_at }, { onConflict: 'program_id,by_user' })); S.saved = 'تم الحفظ ✓'; } catch (e) { S.saved = 'تعذّر الحفظ'; fail(e); }
+      sv = document.getElementById('evsaved'); if (sv) sv.textContent = S.saved;
+    }
+    root.addEventListener('input', function (e) { var t = e.target.closest('textarea.ev-note'); if (!t || e.isComposing) return; clearTimeout(timers[t.dataset.k]); timers[t.dataset.k] = setTimeout(function () { setNote(t.dataset.k, t.value.trim().slice(0, 600)); }, 900); });
+    root.addEventListener('focusout', function (e) { var t = e.target.closest && e.target.closest('textarea.ev-note'); if (!t) return; clearTimeout(timers[t.dataset.k]); setNote(t.dataset.k, t.value.trim().slice(0, 600)); });
     root.addEventListener('submit', async function (e) {
       e.preventDefault();
       var sf = e.target.closest('form.ev-supf'); if (sf && can(sf.dataset.c)) { var v = sf.querySelector('input').value.trim().slice(0, 80); var sec = S.secs.filter(function (x) { return x.id === sf.dataset.c; })[0]; if (v) sec.supervisor = v; S.editSup = null; draw(); return act(sb.from('gh_eval_sections').update({ supervisor: sec.supervisor, updated_at: new Date().toISOString() }).eq('id', sec.id), 'تم الحفظ'); }
