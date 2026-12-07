@@ -59,6 +59,7 @@
 
   /* ---------- icons ---------- */
   var IC = {
+    nset: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/><circle cx="18" cy="6" r="3" fill="currentColor" stroke="none"/>',
     progs: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M12 13v4M9 20h6M5 6h3M16 6h3"/><circle cx="18.5" cy="17.5" r="2.5"/>',
     mytrips: '<path d="M3 20h18M5 20l7-14 7 14"/><path d="M12 6V3l4 1.5-4 1.5"/>',
     trips: '<path d="M3 20h18M5 20l7-14 7 14"/><path d="M9.5 15h5"/>',
@@ -201,7 +202,7 @@
 
   /* ---------- shell & router ---------- */
   var G = { main: 'الرئيسية', club: 'النادي', admin: 'الإدارة', me: 'حسابي' };
-  var CLUB = [['news', 'أخبار النادي'], ['notif', 'الإشعارات']], ME = [['pw', 'تغيير كلمة المرور']];
+  var CLUB = [['news', 'أخبار النادي'], ['notif', 'الإشعارات']], ME = [['nset', 'إعدادات الإشعارات'], ['pw', 'تغيير كلمة المرور']];
   var STAFF = [['dash', 'لوحة البيانات'], ['scan', 'التحضير بالباركود'], ['record', 'رصد الدرجات'], ['attend', 'تحضير اللقاء'], ['excuses', 'الاعتذارات'], ['progs', 'المسابقات والبرامج'], ['goals', 'الأهداف'], ['reports', 'التقارير'], ['evaluate', 'تقييم البرامج'], ['schedule', 'إدارة الجدول'], ['leader', 'الأوائل']];
   var NAV = {
     student: [['main', [['home', 'بستاني'], ['points', 'درجاتي'], ['progs', 'المسابقات والبرامج'], ['mytrips', 'ترشيحي'], ['leader', 'الأوائل'], ['checkin', 'التحضير بالموقع'], ['mycard', 'بطاقتي'], ['goals', 'أهدافي']]], ['club', CLUB.concat([['store', 'المتجر والألعاب']])], ['me', [['mydata', 'لوحتي وبياناتي'], ['excuse', 'اعتذار عن لقاء']].concat(ME)]],
@@ -240,7 +241,7 @@
     drawer(false); loading(); window.scrollTo(0, 0);
     Promise.resolve(VIEWS[id]()).then(fx).catch(fail);
   }
-  var COVERS = { 'التقارير': ['20', 'متابعة كل طالب بالأرقام'], 'الحسابات': ['06', 'كل حسابات النادي في مكان واحد'], 'الإعدادات': ['17', ''], 'سجل درجاتي': ['13', 'كل قطرة محسوبة'], 'الإشعارات': ['14', ''], 'نشر خبر': ['09', ''], 'التقييم': ['01', ''], 'ابني': ['16', ''], 'الاعتماد': ['18', ''], 'أخبار النادي': ['09', 'كل جديد في غراس'], 'الأوائل': ['01', 'التميّز يُسقى كل أسبوع'], 'التحضير بالموقع': ['02', ''], 'المزيد': ['16', 'مع غراس الكل في حماس'], 'لوحة البيانات': ['15', 'نبض النادي في صفحة واحدة'], 'تحضير اللقاء': ['07', ''], 'رصد الدرجات': ['03', ''], 'بانتظار اعتمادك': ['18', 'اعتمادك يسقي بستانه'], 'لوحتي': ['12', ''], 'المسابقات والبرامج': ['03', 'سجّل ونافس وخذ قطراتك'], 'ترشيحي': ['10', 'المبيت والرحلة لمن سقى بستانه'], 'الرحلات والترشيح': ['10', 'من إنشاء الرحلة إلى موافقة ولي الأمر'], 'موافقات الرحلات': ['10', ''], 'الأهداف': ['12', ''] };
+  var COVERS = { 'التقارير': ['20', 'متابعة كل طالب بالأرقام'], 'الحسابات': ['06', 'كل حسابات النادي في مكان واحد'], 'الإعدادات': ['17', ''], 'سجل درجاتي': ['13', 'كل قطرة محسوبة'], 'الإشعارات': ['14', ''], 'نشر خبر': ['09', ''], 'التقييم': ['01', ''], 'ابني': ['16', ''], 'الاعتماد': ['18', ''], 'أخبار النادي': ['09', 'كل جديد في غراس'], 'الأوائل': ['01', 'التميّز يُسقى كل أسبوع'], 'التحضير بالموقع': ['02', ''], 'المزيد': ['16', 'مع غراس الكل في حماس'], 'لوحة البيانات': ['15', 'نبض النادي في صفحة واحدة'], 'تحضير اللقاء': ['07', ''], 'رصد الدرجات': ['03', ''], 'بانتظار اعتمادك': ['18', 'اعتمادك يسقي بستانه'], 'لوحتي': ['12', ''], 'المسابقات والبرامج': ['03', 'سجّل ونافس وخذ قطراتك'], 'ترشيحي': ['10', 'المبيت والرحلة لمن سقى بستانه'], 'الرحلات والترشيح': ['10', 'من إنشاء الرحلة إلى موافقة ولي الأمر'], 'موافقات الرحلات': ['10', ''], 'الأهداف': ['12', ''], 'إعدادات الإشعارات': ['14', 'اختر وش يوصلك ومتى'] };
   function page(title, inner, back) { var c = COVERS[title]; main.innerHTML = (c ? cover(c[0], title, c[1], back) : '') + '<div class="pad">' + (title && !c ? '<h1 class="pt">' + esc(title) + '</h1>' : '') + inner + '</div>'; }
 
   /* ---------- student ---------- */
@@ -301,7 +302,7 @@
   VIEWS.newsadd = async function () {
     if (!isStaff()) { location.hash = ''; return; }
     page('نشر خبر', card('<form id="nf"><label for="nt">العنوان</label><input id="nt" required maxlength="120"><label for="nc">التصنيف</label><select id="nc"><option>إعلان</option><option>نتائج</option><option>تقرير</option><option>مواعيد</option></select><label for="nb">التفاصيل</label><textarea id="nb" rows="5"></textarea><label class="check"><input type="checkbox" id="np"> تثبيت أعلى الصفحة</label><button class="btn primary" type="submit">نشر الإعلان</button></form>'), true);
-    document.getElementById('nf').addEventListener('submit', async function (e) { e.preventDefault(); try { await q(sb.from('gh_news').insert({ title: document.getElementById('nt').value.trim(), category: document.getElementById('nc').value, body: document.getElementById('nb').value.trim(), pinned: document.getElementById('np').checked, published: true, published_by: prof.id, published_at: new Date().toISOString() })); toast('تم النشر'); location.hash = '#news'; } catch (x) { fail(x); } });
+    document.getElementById('nf').addEventListener('submit', async function (e) { e.preventDefault(); try { await q(sb.from('gh_news').insert({ title: document.getElementById('nt').value.trim(), category: document.getElementById('nc').value, body: document.getElementById('nb').value.trim(), pinned: document.getElementById('np').checked, ticker: !!(document.getElementById('ntk') && document.getElementById('ntk').checked), ticker_until: document.getElementById('ntu') && document.getElementById('ntu').value ? new Date(document.getElementById('ntu').value + 'T23:59:00+03:00').toISOString() : null, published: true, published_by: prof.id, published_at: new Date().toISOString() })); toast('تم النشر'); location.hash = '#news'; } catch (x) { fail(x); } });
   };
   VIEWS.notif = async function () {
     var rows = await q(sb.from('gh_notifications').select('*').eq('user_id', prof.id).order('created_at', { ascending: false }).limit(80));
@@ -490,7 +491,7 @@
     }
     function one() {
       box.innerHTML = card('<form id="of"><label for="on">الاسم الكامل</label><input id="on" required><label for="ou">اسم المستخدم (حروف إنجليزية صغيرة وأرقام)</label><input id="ou" dir="ltr" autocapitalize="none" pattern="[a-z0-9][a-z0-9._-]{2,30}" required>' +
-        '<label for="or">نوع الحساب</label><select id="or"><option value="student">طالب</option><option value="parent">ولي أمر</option><option value="supervisor">مشرف لجنة</option><option value="judge">مقيّم</option><option value="director">مدير النادي</option>' + (prof.role === 'admin' ? '<option value="admin">مدير نظام</option>' : '') + '</select>' +
+        '<label for="or">نوع الحساب</label><select id="or"><option value="student">طالب</option><option value="parent">ولي أمر</option><option value="supervisor">مشرف لجنة</option><option value="judge">مقيّم</option><option value="director">مدير النادي</option>' + (isAdmin() ? '<option value="admin">مدير نظام</option>' : '') + '</select>' +
         '<label for="ofa">الأسرة (للطالب)</label><select id="ofa">' + famOpt + '</select><label for="og">الصف (للطالب)</label><select id="og"><option value="">—</option><option value="m1">أول متوسط</option><option value="m2">ثاني متوسط</option><option value="m3">ثالث متوسط</option></select>' +
         '<label for="oc">اللجنة (للمشرف)</label><select id="oc">' + comOpt + '</select><label for="ok">اسم مستخدم الابن (لولي الأمر)</label><input id="ok" dir="ltr" autocapitalize="none">' +
         '<label for="oi">رقم الهوية (اختياري)</label><input id="oi" dir="ltr" inputmode="numeric"><label for="ob">تاريخ الميلاد (اختياري)</label><input id="ob" type="date"><button class="btn primary" type="submit">إنشاء الحساب</button></form>');
@@ -1292,16 +1293,6 @@
   /* ---------- المتجر والألعاب ---------- */
   VIEWS.store = function () { page('المتجر والألعاب', card('<div class="soon"><b>قريبًا</b><p class="body">متجر غراس تستبدل فيه ثمارك بجوائز، وألعاب تنافس فيها أصحابك. اجمع ثمارك من الحين!</p></div>', 'lime')); };
 
-  /* ---------- تفضيلات الإشعارات ---------- */
-  var NK = { points: 'الدرجات والقطرات', tasks: 'اعتماد المهام', attendance: 'الحضور والغياب', news: 'أخبار النادي', programs: 'المسابقات والبرامج', goals: 'الأهداف', trips: 'الرحلات والترشيح' };
-  var notifOld = VIEWS.notif;
-  VIEWS.notif = async function () {
-    await notifOld();
-    var pr = ((await q(sb.from('gh_notification_prefs').select('prefs').eq('user_id', prof.id)))[0] || {}).prefs || {};
-    main.querySelector('.pad').insertAdjacentHTML('beforeend', card('<h2>اختر وش يوصلك</h2><p class="muted small">تنبيهات الغياب لولي الأمر وإشعارات الترشيح للرحلات توصل دائمًا.</p><div class="picks">' + Object.keys(NK).map(function (k) { return '<label class="check"><input type="checkbox" data-nk="' + k + '"' + (pr[k] === false ? '' : ' checked') + '> ' + NK[k] + '</label>'; }).join('') + '</div>'));
-    on('[data-nk]', 'change', async function (c) { pr[c.dataset.nk] = c.checked; try { await q(sb.from('gh_notification_prefs').upsert({ user_id: prof.id, prefs: pr })); toast('تم الحفظ'); } catch (x) { fail(x); } });
-  };
-
   /* ---------- إدارة الجدول (يدوي / Excel / PDF) ---------- */
   var XLSX_URL = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
   var SLOTN = ['العصر 1', 'العصر 2', 'المغرب 1', 'المغرب 2', 'العشاء 1', 'العشاء 2', 'برنامج إضافي'];
@@ -1517,6 +1508,143 @@
     var box = document.getElementById('ub'), out = document.getElementById('uo');
     var r = await refs(), all = await q(sb.from('gh_profiles').select('id,username,full_name,role'));
     seg.querySelectorAll('[data-x]').forEach(function (b) { b.addEventListener('click', function () { seg.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); out.innerHTML = ''; (b.dataset.x === 'imp' ? usersImport : usersJoin)(box, out, r, all, function (list) { var h = creds(list); setTimeout(function () { var p = document.getElementById('pr'); if (p) p.addEventListener('click', function () { window.print(); }); out.scrollIntoView({ behavior: 'smooth' }); }, 0); return h; }).catch(fail); }); });
+  };
+
+
+  /* ================= v17: إعدادات الإشعارات + إشعارات الجوال + شريط الأخبار ================= */
+  var NKINDS = {
+    reminders: ['تذكير اللقاء', 'تذكير قبل لقاء الجمعة بيوم'],
+    points: ['الدرجات والثمار', 'كل قطرة أو ثمرة أو خصم ينرصد'],
+    tasks: ['مهامي اليومية', 'اعتماد أو رفض مهامك من ولي الأمر'],
+    approvals: ['طلبات الاعتماد', 'مهمة أو تحدي قيمة سجّله ابنك وينتظر اعتمادك'],
+    attendance: ['الحضور والغياب', 'نتيجة التحضير كل لقاء'],
+    programs: ['المسابقات والبرامج', 'فتح التسجيل، إعلان النتائج، وإسناد التقييم'],
+    goals: ['الأهداف', 'أهداف جديدة واعتمادها وتحققها'],
+    trips: ['الرحلات والمبيت', 'الترشيح والموافقات والقائمة النهائية'],
+    excuses: ['الاعتذارات', 'اعتذار جديد من طالب يحتاج رد'],
+    join: ['طلبات التسجيل', 'طلب تسجيل جديد من الرابط العام'],
+    news: ['أخبار النادي', 'كل خبر أو إعلان جديد']
+  };
+  function kindsFor() {
+    var r = prof.role;
+    if (r === 'student') return ['reminders', 'points', 'tasks', 'attendance', 'programs', 'goals', 'trips', 'news'];
+    if (r === 'parent') return ['approvals', 'attendance', 'reminders', 'trips', 'points', 'news'];
+    if (r === 'judge') return ['programs', 'news'];
+    var k = ['reminders', 'programs', 'goals', 'news'];
+    if (canScan()) k.splice(1, 0, 'excuses');
+    if (isAdmin()) k = ['join', 'excuses', 'trips', 'goals', 'programs', 'reminders', 'news'];
+    return k;
+  }
+  var swReg = null;
+  function pushSupported() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+  function isIOS() { return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+  function standalone() { return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }
+  async function getReg() { if (swReg) return swReg; if (!('serviceWorker' in navigator)) return null; try { swReg = await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; } catch (e) { swReg = null; } return swReg; }
+  function b64u(s) { var p = '='.repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
+  async function pushState() {
+    if (!pushSupported()) return { ok: false, why: isIOS() && !standalone() ? 'ios' : 'nosupport' };
+    if (Notification.permission === 'denied') return { ok: false, why: 'denied' };
+    var reg = await getReg(); if (!reg) return { ok: false, why: 'nosupport' };
+    var sub = await reg.pushManager.getSubscription(); return { ok: true, on: !!sub && Notification.permission === 'granted', sub: sub };
+  }
+  async function pushOn() {
+    var reg = await getReg(); if (!reg) throw new Error('جهازك ما يدعم الإشعارات');
+    var perm = await Notification.requestPermission(); if (perm !== 'granted') throw new Error('ما سمحت بالإشعارات. تقدر تفعلها من إعدادات المتصفح');
+    var key = await q(sb.rpc('gh_push_public_key')); if (!key) throw new Error('الإشعارات غير جاهزة في الخادم، حاول بعد شوي');
+    var sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(key) });
+    var j = sub.toJSON();
+    await q(sb.rpc('gh_push_subscribe', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_ua: navigator.userAgent.slice(0, 180) }));
+  }
+  async function pushOff() { var st = await pushState(); if (st.sub) { try { await q(sb.rpc('gh_push_unsubscribe', { p_endpoint: st.sub.endpoint })); } catch (e) { } await st.sub.unsubscribe(); } }
+  async function loadPrefs() { return ((await q(sb.from('gh_notification_prefs').select('prefs').eq('user_id', prof.id)))[0] || {}).prefs || {}; }
+  async function savePrefs(p) { await q(sb.from('gh_notification_prefs').upsert({ user_id: prof.id, prefs: p })); }
+  function pushCardHtml(st) {
+    var why = { ios: 'على الآيفون: افتح الموقع من Safari، اضغط زر المشاركة ⬆️ ثم «إضافة إلى الشاشة الرئيسية»، وافتح غراس من أيقونته وفعّل الإشعارات من هنا.', denied: 'الإشعارات مقفلة لهذا الموقع من إعدادات المتصفح. افتح إعدادات الموقع واسمح بالإشعارات، ثم ارجع هنا.', nosupport: 'المتصفح هذا ما يدعم إشعارات الجوال. جرّب Chrome أو Safari بعد إضافة التطبيق للشاشة الرئيسية.' };
+    if (!st.ok) return '<div class="nst off"><b>إشعارات الجوال غير مفعّلة</b><p>' + why[st.why] + '</p></div>';
+    return '<div class="nst ' + (st.on ? 'on' : 'off') + '"><b>' + (st.on ? 'مفعّلة على هذا الجهاز ✓' : 'غير مفعّلة على هذا الجهاز') + '</b><p>' + (st.on ? 'توصلك التنبيهات حتى والتطبيق مقفل.' : 'فعّلها عشان توصلك التنبيهات المهمة حتى والتطبيق مقفل.') + '</p></div><div class="acts wrap">' + (st.on ? '<button class="btn small" id="ptest" type="button">إرسال إشعار تجريبي</button><button class="btn small ghost" id="poff" type="button">إيقاف على هذا الجهاز</button>' : '<button class="btn primary" id="pon" type="button">تفعيل إشعارات الجوال</button>') + '</div>';
+  }
+  VIEWS.nset = async function () {
+    var pr = await loadPrefs(), st = await pushState(), ks = kindsFor();
+    var quietDef = prof.role === 'student', quiet = pr.quiet == null ? quietDef : pr.quiet === true;
+    page('إعدادات الإشعارات', card('<h2>إشعارات الجوال</h2><div id="pcard">' + pushCardHtml(st) + '</div>') +
+      card('<h2>وش يوصلك</h2><p class="muted small">اخترنا لك الأنسب لحسابك، وتقدر تغيّر. إشعارات الترشيح للرحلات وتنبيهات الغياب لولي الأمر توصل دائمًا.</p><div class="nk-list">' + ks.map(function (k) { return '<label class="nk"><span><b>' + NKINDS[k][0] + '</b><small>' + NKINDS[k][1] + '</small></span><input type="checkbox" role="switch" data-nk="' + k + '"' + (pr[k] === false ? '' : ' checked') + '></label>'; }).join('') + '</div>') +
+      card('<h2>وقت الراحة</h2><label class="nk"><span><b>إيقاف إشعارات الجوال من 10 الليل إلى 6 الصباح</b><small>تنحفظ في صفحة الإشعارات وتشوفها الصبح.</small></span><input type="checkbox" role="switch" id="nq"' + (quiet ? ' checked' : '') + '></label>') +
+      card('<h2>كل الإشعارات</h2><label class="nk"><span><b>إشعارات الجوال لحسابي</b><small>إذا قفلتها توصلك الإشعارات داخل التطبيق بس.</small></span><input type="checkbox" role="switch" id="npush"' + (pr.push === false ? '' : ' checked') + '></label><a class="btn ghost small" href="#notif">عرض إشعاراتي</a>'), true);
+    function bindPush() {
+      var on = document.getElementById('pon'), off = document.getElementById('poff'), t = document.getElementById('ptest');
+      if (on) on.addEventListener('click', async function () { on.disabled = true; on.textContent = 'جارٍ التفعيل…'; try { await pushOn(); toast('تفعّلت إشعارات الجوال'); } catch (e) { fail(e); } document.getElementById('pcard').innerHTML = pushCardHtml(await pushState()); bindPush(); });
+      if (off) off.addEventListener('click', async function () { try { await pushOff(); toast('توقفت على هذا الجهاز'); } catch (e) { fail(e); } document.getElementById('pcard').innerHTML = pushCardHtml(await pushState()); bindPush(); });
+      if (t) t.addEventListener('click', async function () { t.disabled = true; try { await q(sb.rpc('gh_notify_test')); toast('انرسل، بيوصلك خلال ثواني'); } catch (e) { fail(e); } setTimeout(function () { t.disabled = false; }, 30000); });
+    }
+    bindPush();
+    async function save(msg) { try { await savePrefs(pr); toast(msg || 'تم الحفظ'); } catch (e) { fail(e); } }
+    on('[data-nk]', 'change', function (c) { pr[c.dataset.nk] = c.checked; save(); });
+    document.getElementById('nq').addEventListener('change', function () { pr.quiet = this.checked; save(); });
+    document.getElementById('npush').addEventListener('change', function () { pr.push = this.checked; save(); });
+  };
+  /* ربط الاشتراك بعد الدخول + بطاقة دعوة للتفعيل */
+  async function pushSync() { try { var st = await pushState(); if (st.ok && st.on) { var j = st.sub.toJSON(); await q(sb.rpc('gh_push_subscribe', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_ua: navigator.userAgent.slice(0, 180) })); } return st; } catch (e) { return null; } }
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
+  async function pushInvite() {
+    var pad = main.querySelector('.pad'); if (!pad || document.getElementById('pinv')) return;
+    if (lsGet('gh_pinv_' + prof.id)) return;
+    var st = await pushSync(); if (!st || (st.ok && st.on) || st.why === 'denied' || st.why === 'nosupport') return;
+    pad.insertAdjacentHTML('afterbegin', '<section class="card pinv" id="pinv"><div><b>لا يفوتك شي 🔔</b><p>' + (st.why === 'ios' ? 'أضف غراس للشاشة الرئيسية من زر المشاركة، وبعدها فعّل الإشعارات.' : 'فعّل إشعارات الجوال عشان توصلك التذكيرات والنتائج والموافقات.') + '</p></div><div class="acts">' + (st.ok ? '<button class="btn small primary" id="pinvon" type="button">تفعيل</button>' : '<a class="btn small primary" href="#nset">الطريقة</a>') + '<button class="btn small ghost" id="pinvx" type="button" aria-label="إخفاء">لاحقًا</button></div></section>');
+    var x = document.getElementById('pinvx'); x.addEventListener('click', function () { lsSet('gh_pinv_' + prof.id, '1'); document.getElementById('pinv').remove(); });
+    var o = document.getElementById('pinvon'); if (o) o.addEventListener('click', async function () { o.disabled = true; try { await pushOn(); toast('تفعّلت إشعارات الجوال'); document.getElementById('pinv').remove(); } catch (e) { o.disabled = false; fail(e); } });
+  }
+  var notifOld2 = VIEWS.notif;
+  VIEWS.notif = async function () {
+    await notifOld2();
+    var pad = main.querySelector('.pad'); if (!pad) return;
+    pad.insertAdjacentHTML('afterbegin', '<a class="btn ghost small set-link" href="#nset">⚙️ إعدادات الإشعارات</a>');
+  };
+
+  /* ---------- شريط الأخبار ---------- */
+  var TKC = { 'إعلان': 'ann', 'نتائج': 'res', 'مواعيد': 'date', 'تسجيل': 'reg', 'تقرير': 'rep' };
+  function tickerHtml(items, inApp) {
+    if (!items || !items.length) return '';
+    var one = items.map(function (n) { return '<' + (inApp ? 'a href="#news"' : 'span') + ' class="tk-i"><em class="tk-c ' + (TKC[n.category] || 'ann') + '">' + esc(n.category || 'إعلان') + '</em>' + esc(n.title) + '</' + (inApp ? 'a' : 'span') + '>'; }).join('<i class="tk-dot" aria-hidden="true"></i>');
+    var dur = Math.max(18, items.reduce(function (a, n) { return a + String(n.title).length; }, 0) * 0.32);
+    return '<div class="ticker' + (inApp ? ' in' : '') + '" role="region" aria-label="شريط أخبار النادي"><span class="tk-h"><i aria-hidden="true"></i>أخبار غراس</span><div class="tk-v"><div class="tk-t" style="--d:' + dur.toFixed(0) + 's">' + one + '<i class="tk-dot" aria-hidden="true"></i><span aria-hidden="true" class="tk-dup">' + one + '<i class="tk-dot" aria-hidden="true"></i></span></div></div></div>';
+  }
+  var tkTimer = null;
+  async function tickerLoad(inApp) {
+    var r = await sb.rpc('gh_ticker'); var items = (r && r.data) || [];
+    if (inApp) {
+      var el = document.getElementById('tkbar');
+      if (!el) { el = document.createElement('div'); el.id = 'tkbar'; top.insertAdjacentElement('afterend', el); }
+      el.innerHTML = tickerHtml(items, true); el.hidden = !items.length;
+      clearInterval(tkTimer); tkTimer = setInterval(function () { if (prof) tickerLoad(true); }, 300000);
+    } else {
+      var lg = main.querySelector('.login'); if (lg && items.length && !lg.querySelector('.ticker')) lg.insertAdjacentHTML('afterbegin', tickerHtml(items, false));
+    }
+  }
+  var startOld = start;
+  start = function () { startOld(); tickerLoad(true).catch(function () { }); getReg().then(function () { pushSync(); }); };
+  var loginOld = viewLogin;
+  viewLogin = function (msg) { var el = document.getElementById('tkbar'); if (el) el.remove(); clearInterval(tkTimer); loginOld(msg); tickerLoad(false).catch(function () { }); };
+  var homeOld2 = VIEWS.home;
+  VIEWS.home = async function () { await homeOld2(); pushInvite(); };
+  ['kid', 'dash', 'judge'].forEach(function (k) { var o = VIEWS[k]; VIEWS[k] = async function (a) { await o(a); pushInvite(); }; });
+
+  /* نشر خبر: خيار شريط الأخبار + إدارة الأخبار */
+  var newsaddOld = VIEWS.newsadd;
+  VIEWS.newsadd = async function () {
+    await newsaddOld();
+    var f = document.getElementById('nf'); if (!f) return;
+    var cat = document.getElementById('nc'); if (cat && !/تسجيل/.test(cat.innerHTML)) cat.insertAdjacentHTML('beforeend', '<option>تسجيل</option>');
+    f.querySelector('button[type=submit]').insertAdjacentHTML('beforebegin', '<label class="check"><input type="checkbox" id="ntk" checked> يظهر في شريط الأخبار (للجميع وفي صفحة الدخول)</label><label for="ntu">يختفي من الشريط بعد (اختياري)</label><input id="ntu" type="date">');
+  };
+  var newsOld = VIEWS.news;
+  VIEWS.news = async function () {
+    await newsOld();
+    if (!isStaff()) return;
+    var rows = await q(sb.from('gh_news').select('id,title,ticker,ticker_until,published').order('published_at', { ascending: false }).limit(30));
+    main.querySelector('.pad').insertAdjacentHTML('afterbegin', card('<h2>شريط الأخبار</h2><p class="muted small">اختر الأخبار اللي تظهر في الشريط أعلى التطبيق وفي صفحة الدخول.</p>' + (rows.length ? '<div class="nk-list">' + rows.map(function (n) { return '<label class="nk"><span><b>' + esc(n.title) + '</b>' + (n.ticker_until ? '<small>حتى ' + esc(when(n.ticker_until)) + '</small>' : '') + '</span><input type="checkbox" role="switch" data-tk="' + n.id + '"' + (n.ticker ? ' checked' : '') + '></label>'; }).join('') + '</div>' : empty('انشر خبر أول')) + '<a class="btn small primary" href="#newsadd">+ خبر جديد</a>'));
+    on('[data-tk]', 'change', async function (c) { try { await q(sb.from('gh_news').update({ ticker: c.checked }).eq('id', Number(c.dataset.tk))); toast(c.checked ? 'ظهر في الشريط' : 'انشال من الشريط'); tickerLoad(true); } catch (e) { c.checked = !c.checked; fail(e); } });
   };
 
   sb.auth.onAuthStateChange(function (ev) { if (ev === 'SIGNED_OUT') { prof = null; cache = {}; } });

@@ -554,3 +554,36 @@ form.inline{display:flex;gap:8px;flex-wrap:wrap;flex-direction:row}form.inline i
 @media(max-width:420px){.wk-row,.tinfo{grid-template-columns:1fr}}
 @media print{body.rp .card,body.rp .pt{display:flex!important}body.rp .tools,body.rp .btn{display:none!important}body.rp .card{box-shadow:none;border:1px solid #ddd;break-inside:avoid}}
 .card .code{display:inline-block;max-width:100%;word-break:break-all;white-space:normal}
+/* ===== v17: شريط الأخبار + إعدادات الإشعارات ===== */
+#tkbar{position:relative;z-index:9}
+#tkbar[hidden]{display:none}
+.ticker{display:flex;align-items:stretch;background:linear-gradient(90deg,#0c2616,#12351F);color:#fff;overflow:hidden;min-height:40px;font-size:14px;border-bottom:1px solid rgba(198,240,77,.25)}
+.tk-h{flex:none;display:flex;align-items:center;gap:7px;padding:0 12px;background:var(--lime);color:var(--ink);font-family:'Alexandria',sans-serif;font-weight:800;font-size:12.5px;position:relative;z-index:1;box-shadow:-8px 0 14px rgba(0,0,0,.25)}
+.tk-h i{width:8px;height:8px;border-radius:50%;background:#d6261c;box-shadow:0 0 0 0 rgba(214,38,28,.6);animation:tkpulse 1.6s infinite}
+@keyframes tkpulse{0%{box-shadow:0 0 0 0 rgba(214,38,28,.55)}70%{box-shadow:0 0 0 8px rgba(214,38,28,0)}100%{box-shadow:0 0 0 0 rgba(214,38,28,0)}}
+.tk-v{flex:1;overflow:hidden;display:flex;align-items:center;-webkit-mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent)}
+.tk-t{display:flex;align-items:center;white-space:nowrap;padding-inline-start:18px;animation:tkmove var(--d,30s) linear infinite;will-change:transform}
+.tk-dup{display:contents}
+.ticker:hover .tk-t,.ticker:focus-within .tk-t{animation-play-state:paused}
+@keyframes tkmove{from{transform:translateX(0)}to{transform:translateX(50%)}}
+.tk-i{display:inline-flex;align-items:center;gap:8px;color:#fff;text-decoration:none;font-weight:500}
+a.tk-i:hover{text-decoration:underline}
+.tk-c{font-style:normal;font-size:11px;font-weight:700;border-radius:99px;padding:2px 8px;background:rgba(255,255,255,.14);color:var(--lime)}
+.tk-c.res{background:#FFE14D;color:var(--ink)}.tk-c.reg{background:#C6F04D;color:var(--ink)}.tk-c.date{background:#1D6FB8;color:#fff}
+.tk-t>*,.tk-dup>*{margin-inline-end:18px}
+.tk-dot{width:5px;height:5px;border-radius:50%;background:var(--lime);flex:none;opacity:.7}
+.login .ticker{position:relative;z-index:3;border-radius:0}
+@media(prefers-reduced-motion:reduce){.tk-t{animation:none;overflow-x:auto}.tk-dup{display:none}.tk-v{overflow-x:auto}}
+.nk-list{display:flex;flex-direction:column}
+.nk{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer;font-weight:500}
+.nk:last-child{border-bottom:0}
+.nk span{display:flex;flex-direction:column;min-width:0}.nk b{font-size:15px}.nk small{color:var(--muted);font-size:12.5px;font-weight:400}
+.nk input{appearance:none;-webkit-appearance:none;flex:none;width:50px;height:30px;min-height:0;padding:0;border-radius:99px;background:#CFD8CC;position:relative;cursor:pointer;transition:background .2s;border:0}
+.nk input::after{content:'';position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+.nk input:checked{background:var(--deep)}.nk input:checked::after{transform:translateX(-20px)}
+.nk input:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+.nst{border-radius:16px;padding:12px 14px}.nst p{margin:2px 0 0;font-size:13.5px}.nst.on{background:#E4F5D8;color:#0E5A2B}.nst.off{background:#FFF4E5;color:#7a4300}
+.pinv{flex-direction:row;align-items:center;justify-content:space-between;gap:10px;background:linear-gradient(135deg,#12351F,#1d4d2e);color:#fff}
+.pinv p{margin:2px 0 0;font-size:13px;color:#d5e2d8}.pinv .btn.ghost{background:rgba(255,255,255,.12);color:#fff}.pinv .btn.primary{background:var(--lime);color:var(--ink)}
+@media(max-width:420px){.pinv{flex-direction:column;align-items:stretch}}
+.set-link{align-self:flex-start}
