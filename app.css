@@ -587,3 +587,14 @@ a.tk-i:hover{text-decoration:underline}
 .pinv p{margin:2px 0 0;font-size:13px;color:#d5e2d8}.pinv .btn.ghost{background:rgba(255,255,255,.12);color:#fff}.pinv .btn.primary{background:var(--lime);color:var(--ink)}
 @media(max-width:420px){.pinv{flex-direction:column;align-items:stretch}}
 .set-link{align-self:flex-start}
+/* ===== v17.1: الشاشات العرضية القصيرة (الجوال بالعرض، التلفزيون) ===== */
+.ev-prog[hidden]{display:none}
+.ev-prog:not([hidden])+.ev-nav{position:static}
+@media (orientation:landscape) and (max-height:560px) and (max-width:899px){
+  body[class^=role]{padding-bottom:16px;padding-inline-start:84px}
+  #top{position:relative}
+  .ev-prog,.ev-nav,th,.sticky-save{position:static}
+  #tabs{top:50%;bottom:auto;left:auto;inset-inline-start:max(10px,env(safe-area-inset-right));transform:translateY(-50%);width:66px;flex-direction:column;border-radius:22px;padding:5px;gap:3px;max-height:calc(100vh - 20px);overflow-y:auto}
+  #tabs a,#tabs button{min-height:50px;flex:none;border-radius:16px}
+  #tabs a span,#tabs button span{font-size:10px}
+}
