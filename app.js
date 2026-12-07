@@ -59,6 +59,7 @@
 
   /* ---------- icons ---------- */
   var IC = {
+    evaluate: '<path d="M9 5h10M9 12h10M9 19h10"/><path d="M4 5l1 1 2-2M4 12l1 1 2-2M4 19l1 1 2-2"/>',
     reports: '<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 16v-3M12 16V9M15 16v-5"/>',
     home: '<path d="M12 21v-8"/><path d="M12 13c0-4 3-6 7-6 0 4-3 6-7 6z"/><path d="M12 15c0-3-2-5-6-5 0 3 2 5 6 5z"/>',
     points: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.500 6-11 6-11z"/>',
@@ -162,7 +163,7 @@
   /* ---------- shell & router ---------- */
   var G = { main: 'الرئيسية', club: 'النادي', admin: 'الإدارة', me: 'حسابي' };
   var CLUB = [['news', 'أخبار النادي'], ['notif', 'الإشعارات']], ME = [['pw', 'تغيير كلمة المرور']];
-  var STAFF = [['dash', 'لوحة البيانات'], ['record', 'رصد الدرجات'], ['attend', 'تحضير اللقاء'], ['reports', 'التقارير'], ['leader', 'الأوائل']];
+  var STAFF = [['dash', 'لوحة البيانات'], ['record', 'رصد الدرجات'], ['attend', 'تحضير اللقاء'], ['reports', 'التقارير'], ['evaluate', 'تقييم البرامج'], ['leader', 'الأوائل']];
   var NAV = {
     student: [['main', [['home', 'بستاني'], ['points', 'درجاتي'], ['leader', 'الأوائل'], ['checkin', 'التحضير بالموقع']]], ['club', CLUB], ['me', [['mydata', 'لوحتي وبياناتي']].concat(ME)]],
     parent: [['main', [['kid', 'ابني'], ['approve', 'الاعتماد'], ['leader', 'الأوائل']]], ['club', CLUB], ['me', ME]],
@@ -194,6 +195,7 @@
     tabsEl.innerHTML = bar.map(function (t) { return '<a href="#' + t[0] + '"' + (t[0] === id ? ' aria-current="page"' : '') + '>' + ic(t[0]) + '<span>' + esc(t[1].split(' ')[0]) + '</span></a>'; }).join('') + '<button type="button" id="mb"' + (inBar ? '' : ' aria-current="page"') + '>' + ic('more') + '<span>القائمة</span></button>';
     document.getElementById('mb').addEventListener('click', function () { drawer(true); });
     sideEl.innerHTML = '<div class="side-h"><img src="icons/icon-192.png" alt=""><b>نادي غراس</b></div><nav aria-label="أقسام الموقع">' + NAV[prof.role].map(function (g) { return '<h3>' + G[g[0]] + '</h3>' + g[1].map(function (t) { return '<a href="#' + t[0] + '"' + (t[0] === id ? ' aria-current="page"' : '') + '>' + ic(t[0]) + '<span>' + esc(t[1]) + '</span></a>'; }).join(''); }).join('') + '</nav><div class="side-foot"><img src="icons/nukhba.png" alt="نادي النخبة المسائي"><span>مع غراس الكل في حماس</span></div>';
+    if (evOff) { evOff(); evOff = null; }
     drawer(false); loading(); window.scrollTo(0, 0);
     Promise.resolve(VIEWS[id]()).then(fx).catch(fail);
   }
@@ -502,6 +504,199 @@
   };
 
   VIEWS.judge = function () { page('التقييم', card('<h2>قريبًا</h2><p class="body">صفحات تقييم المسابقات تنضاف في الإصدار القادم.</p>')); };
+
+  /* ---------- staff: program evaluation (تقييم برامج اللجان) ---------- */
+  var EV = { R: { 4: 'ممتاز', 3: 'جيد', 2: 'يحتاج تطوير', 1: 'لم يُنفّذ' }, RC: { 4: '#1f7a3a', 3: '#7aa83a', 2: '#c98a12', 1: '#b23a2a' }, T: { pos: 'الإيجابيات', neg: 'السلبيات', rec: 'التوصيات' } };
+  var evOff = null;
+  VIEWS.evaluate = async function () {
+    if (!isStaff()) { location.hash = ''; return; }
+    var S = { secs: [], progs: [], rates: {}, items: [], editing: null, editSup: null };
+    async function load() {
+      var r = await Promise.all([
+        q(sb.from('gh_eval_sections').select('*').order('ord')),
+        q(sb.from('gh_eval_programs').select('*').order('ord')),
+        q(sb.from('gh_eval_ratings').select('*')),
+        q(sb.from('gh_eval_items').select('*').order('created_at'))
+      ]);
+      S.secs = r[0]; S.progs = r[1]; S.rates = {}; r[2].forEach(function (x) { S.rates[x.program_id] = x; }); S.items = r[3];
+    }
+    await load();
+    var can = function (sid) { var s = S.secs.filter(function (x) { return x.id === sid; })[0]; return !!s && (isAdmin() || (s.committee_id != null && s.committee_id === prof.committee_id)); };
+    var mine = S.secs.filter(function (s) { return s.committee_id != null && s.committee_id === prof.committee_id; })[0];
+    var plist = function (sid) { return S.progs.filter(function (p) { return p.section_id === sid; }).sort(function (a, b) { return a.ord - b.ord; }); };
+    var short = function (n) { return n.replace('اللجنة ', '').replace('لجنة ', ''); };
+
+    main.innerHTML = '<div class="ev">' +
+      '<header class="ev-hero"><div class="ev-wrap"><div><div class="ev-brand"><img src="icons/club-logo-white.png" alt="شعار نادي غراس"><h1>تقييم برامج لجان نادي غراس</h1></div>' +
+      '<p>برامج كل لجنة كما وردت في الكتيب التعريفي، وتحت كل لجنة خانات لتقييم برامجها وتدوين الإيجابيات والسلبيات والتوصيات. ' + (isAdmin() ? 'بصفتك من الإدارة تقدر تقيّم كل اللجان وترتّبها.' : (mine ? 'تقيّم برامج لجنتك «' + esc(mine.name) + '»، وباقي اللجان للاطلاع.' : 'الصفحة للاطلاع.')) + '</p>' +
+      '<div class="ev-meta"><span>' + esc(term ? term.name : 'الفصل الدراسي الأول 1448هـ') + '</span><span>مدير النادي: أ. عبدالله العبيدالله</span><span id="evmode">حفظ مشترك — يرى المشرفون التحديثات مباشرة</span></div>' +
+      '<div class="ev-exp"><button type="button" id="evpdf">تصدير التقرير PDF</button><button type="button" class="alt" id="evhtm">تصدير صفحة HTML للطباعة</button><small id="evmsg"></small></div>' +
+      '<div class="ev-stats"><div><b id="evP">0</b><span>برنامج</span></div><div><b id="evR">0</b><span>تم تقييمه</span></div><div><b id="evPos">0</b><span>إيجابية</span></div><div><b id="evNeg">0</b><span>سلبية</span></div></div></div>' +
+      '<div class="ev-board"><h3>متوسط تقييم اللجان <small>من 4 — يتحدث مع كل تقييم</small></h3><div id="evbars"></div></div></div></header>' +
+      '<nav class="ev-nav"><div id="evnav"></div></nav><div id="evlist"></div>' +
+      '<section class="ev-sum"><h2>محضر التقييم</h2><p>يُبنى تلقائيًا من التقييمات والملاحظات أعلاه — انسخه وألصقه في مجموعة المشرفين، أو صدّر التقرير كاملًا بشعار النادي.</p><button class="ev-btn" type="button" id="evcopy">نسخ المحضر</button> <span id="evcopied" class="muted small"></span><pre id="evmin"></pre></section>' +
+      '<div id="evrep" aria-hidden="true"></div></div>';
+
+    function pform(sid, p, mode) {
+      return '<div class="ev-pf" data-c="' + sid + '" data-id="' + (p ? esc(p.id) : '') + '"><input name="n" maxlength="200" placeholder="اسم البرنامج" value="' + (p ? esc(p.name) : '') + '" aria-label="اسم البرنامج"><input name="d" maxlength="300" placeholder="تفاصيل (اختياري)" value="' + (p ? esc(p.details) : '') + '" aria-label="التفاصيل"><input name="w" maxlength="120" placeholder="التاريخ أو الأسبوع" value="' + (p ? esc(p.when_text) : '') + '" aria-label="التاريخ أو الأسبوع"><div class="acts">' +
+        (mode === 'add' ? '<button type="button" data-act="add">إضافة برنامج</button>' : '<button type="button" data-act="save">حفظ</button><button type="button" class="ghost" data-act="up" title="تقديم البرنامج">↑</button><button type="button" class="ghost" data-act="down" title="تأخير البرنامج">↓</button><button type="button" class="ghost" data-act="cancel">إلغاء</button><button type="button" class="del" data-act="del">حذف</button>') + '</div></div>';
+    }
+    function minutes() {
+      var o = 'محضر تقييم برامج لجان نادي غراس — ' + (term ? term.name : 'الفصل الدراسي الأول 1448هـ') + '\n';
+      S.secs.forEach(function (c) {
+        o += '\n■ ' + c.name + ' (' + c.supervisor + ')\n';
+        plist(c.id).forEach(function (p) { var r = S.rates[p.id]; if (r && (r.value || r.note)) o += '  - ' + p.name + (p.when_text ? ' [' + p.when_text + ']' : '') + ': ' + (r.value ? EV.R[r.value] : '—') + (r.note ? ' — ' + r.note : '') + '\n'; });
+        Object.keys(EV.T).forEach(function (t) { var l = S.items.filter(function (x) { return x.section_id === c.id && x.kind === t; }); if (l.length) o += '  ' + EV.T[t] + ':\n' + l.map(function (x) { return '    • ' + x.body; }).join('\n') + '\n'; });
+      });
+      return o;
+    }
+    function draw() {
+      var host = document.getElementById('evlist'); if (!host) return;
+      var total = 0, rated = 0, pos = 0, neg = 0;
+      document.getElementById('evnav').innerHTML = (mine ? '<button type="button" class="mine" data-go="' + mine.id + '">لجنتي</button>' : '') + S.secs.map(function (c) { return '<button type="button" data-go="' + c.id + '">' + esc(c.name) + '</button>'; }).join('') + '<button type="button" data-go="evsum">المحضر</button>';
+      var keep = document.activeElement && document.activeElement.closest && document.activeElement.closest('textarea.ev-note, .ev-pf input, .ev-supf input, form.ev-add input') ? document.activeElement : null;
+      if (keep) { var kid = keep.dataset.k || null; }
+      host.innerHTML = S.secs.map(function (c, ci) {
+        var l = plist(c.id), e = can(c.id), s = 0, k = 0;
+        l.forEach(function (p) { total++; var r = S.rates[p.id]; if (r && r.value) { s += r.value; k++; rated++; } });
+        var sup = S.editSup === c.id ? '<form class="ev-supf" data-c="' + c.id + '"><input maxlength="80" value="' + esc(c.supervisor) + '" aria-label="اسم المشرف المسؤول"><button>حفظ</button><button type="button" class="ghost" data-supx="1">إلغاء</button></form>' :
+          'المشرف المسؤول: ' + esc(c.supervisor) + (e ? '<button type="button" class="ev-ic" data-sup="' + c.id + '" aria-label="تعديل اسم المشرف" title="تعديل اسم المشرف">✎</button>' : '') + ' · ' + l.length + ' برامج';
+        var rows = l.map(function (p, i) {
+          if (S.editing === p.id) return '<tr class="editrow"><td class="n">' + (i + 1) + '</td><td colspan="5">' + pform(c.id, p, 'edit') + '</td></tr>';
+          var r = S.rates[p.id];
+          return '<tr><td class="n">' + (i + 1) + '</td><td><div class="pn">' + esc(p.name) + (p.is_default ? '' : '<span class="new">مضاف</span>') + '</div>' + (p.details ? '<div class="pd">' + esc(p.details) + '</div>' : '') + '</td><td class="w">' + esc(p.when_text) + '</td>' +
+            '<td class="rt"><div class="ev-rate" data-k="' + esc(p.id) + '">' + [4, 3, 2, 1].map(function (v) { return '<button type="button" data-v="' + v + '" aria-pressed="' + (!!r && r.value === v) + '"' + (e ? '' : ' disabled') + '>' + EV.R[v] + '</button>'; }).join('') + '</div></td>' +
+            '<td class="nt">' + (e ? '<textarea class="ev-note" data-k="' + esc(p.id) + '" rows="1" maxlength="600" placeholder="ملاحظة على البرنامج…">' + esc(r && r.note || '') + '</textarea>' : '<div class="pd">' + esc(r && r.note || '') + '</div>') + '</td>' +
+            '<td class="ed">' + (e ? '<button type="button" class="ev-ic" data-edit="' + esc(p.id) + '" aria-label="تعديل ' + esc(p.name) + '" title="تعديل">✎</button>' : '') + '</td></tr>';
+        }).join('') + (e ? '<tr class="addrow"><td class="n">+</td><td colspan="5"><div class="addlbl">إضافة برنامج جديد للجنة</div>' + pform(c.id, null, 'add') + '</td></tr>' : '');
+        var cols = Object.keys(EV.T).map(function (t) {
+          var li = S.items.filter(function (x) { return x.section_id === c.id && x.kind === t; }); if (t === 'pos') pos += li.length; if (t === 'neg') neg += li.length;
+          return '<div class="ev-col ' + t + '"><h3>' + EV.T[t] + ' <span>' + li.length + '</span></h3><ul>' + (li.length ? li.map(function (x) { return '<li><p>' + esc(x.body) + (x.by_name ? '<small>' + esc(x.by_name) + '</small>' : '') + '</p>' + (e ? '<button type="button" data-del="' + x.id + '" aria-label="حذف">×</button>' : '') + '</li>'; }).join('') : '<div class="empty-s">لا شيء بعد</div>') + '</ul>' +
+            (e ? '<form class="ev-add" data-c="' + c.id + '" data-t="' + t + '"><input maxlength="600" placeholder="أضف ' + (t === 'pos' ? 'إيجابية' : t === 'neg' ? 'سلبية' : 'توصية') + '…" aria-label="' + EV.T[t] + ' — ' + esc(c.name) + '"><button>إضافة</button></form>' : '') + '</div>';
+        }).join('');
+        c._avg = k ? s / k : 0; c._k = k;
+        return '<section class="ev-com' + (e && !isAdmin() ? ' is-mine' : '') + '" id="sec-' + c.id + '"><div class="ch"><div><h2><span class="ord">' + (ci + 1) + '</span>' + esc(c.name) + (e && !isAdmin() ? '<span class="tag ok">لجنتك</span>' : (!e ? '<span class="tag">للاطلاع</span>' : '')) + '</h2><div class="sup">' + sup + '</div></div><div class="hr"><div class="score">المتوسط <b>' + (k ? (s / k).toFixed(1) : '—') + '</b> / 4</div>' +
+          (isAdmin() ? '<div class="mv"><button type="button" class="ev-ic" data-mv="-1" data-c="' + c.id + '" aria-label="تقديم ' + esc(c.name) + '" title="تقديم اللجنة">↑</button><button type="button" class="ev-ic" data-mv="1" data-c="' + c.id + '" aria-label="تأخير ' + esc(c.name) + '" title="تأخير اللجنة">↓</button></div>' : '') + '</div></div>' +
+          '<div class="ev-tbl"><table><thead><tr><th>م</th><th>البرنامج</th><th>التاريخ / الأسبوع</th><th>التقييم</th><th>ملاحظة سريعة</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div><div class="ev-cols">' + cols + '</div></section>';
+      }).join('');
+      document.getElementById('evbars').innerHTML = S.secs.map(function (c) { return '<button type="button" class="ev-bar" data-go="' + c.id + '"><span>' + esc(short(c.name)) + '</span><i><b style="width:' + (c._avg / 4 * 100) + '%"></b></i><em>' + (c._k ? c._avg.toFixed(1) : '—') + '</em></button>'; }).join('');
+      document.getElementById('evP').textContent = total; document.getElementById('evR').textContent = rated; document.getElementById('evPos').textContent = pos; document.getElementById('evNeg').textContent = neg;
+      document.getElementById('evmin').textContent = minutes();
+      if (kid) { var t2 = host.querySelector('textarea.ev-note[data-k="' + CSS.escape(kid) + '"]'); if (t2) { t2.value = keep.value; t2.focus(); } }
+    }
+    draw();
+    if (mine && !isAdmin()) setTimeout(function () { var el = document.getElementById('sec-' + mine.id); if (el) el.scrollIntoView({ block: 'start' }); }, 50);
+
+    /* writes */
+    async function act(p, ok) { try { await q(p); if (ok) toast(ok); } catch (e) { fail(e); await load(); draw(); } }
+    async function setRate(pid, patch) {
+      var cur = Object.assign({ program_id: pid, value: 0, note: '' }, S.rates[pid] || {}, patch, { by_user: prof.id, updated_at: new Date().toISOString() });
+      S.rates[pid] = cur; draw();
+      await act(sb.from('gh_eval_ratings').upsert({ program_id: pid, value: cur.value, note: cur.note, by_user: prof.id, updated_at: cur.updated_at }));
+    }
+    var val = function (f, n) { return f.querySelector('[name=' + n + ']').value.trim().slice(0, n === 'w' ? 120 : n === 'd' ? 300 : 200); };
+    var root = main.querySelector('.ev');
+    root.addEventListener('click', async function (e) {
+      var g = e.target.closest('[data-go]'); if (g) { var el = document.getElementById(g.dataset.go === 'evsum' ? 'evmin' : 'sec-' + g.dataset.go); if (el) el.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' }); return; }
+      var b = e.target.closest('.ev-rate button'); if (b && !b.disabled) { var k = b.parentElement.dataset.k, v = +b.dataset.v; return setRate(k, { value: (S.rates[k] && S.rates[k].value === v) ? 0 : v }); }
+      var mv = e.target.closest('[data-mv]'); if (mv && isAdmin()) {
+        var i = S.secs.findIndex(function (x) { return x.id === mv.dataset.c; }), j = i + (+mv.dataset.mv); if (j < 0 || j >= S.secs.length) return;
+        var a1 = S.secs[i], a2 = S.secs[j]; S.secs[i] = a2; S.secs[j] = a1; S.secs.forEach(function (x, n) { x.ord = n + 1; }); draw();
+        await act(sb.from('gh_eval_sections').update({ ord: a1.ord }).eq('id', a1.id)); await act(sb.from('gh_eval_sections').update({ ord: a2.ord }).eq('id', a2.id));
+        var el2 = document.getElementById('sec-' + a1.id); if (el2) el2.scrollIntoView({ block: 'nearest' }); return;
+      }
+      var sp = e.target.closest('[data-sup]'); if (sp) { S.editSup = sp.dataset.sup; draw(); var f0 = root.querySelector('.ev-supf input'); if (f0) f0.focus(); return; }
+      if (e.target.closest('[data-supx]')) { S.editSup = null; draw(); return; }
+      var ed = e.target.closest('[data-edit]'); if (ed) { S.editing = ed.dataset.edit; draw(); var f1 = root.querySelector('.ev-pf[data-id="' + CSS.escape(S.editing) + '"] input'); if (f1) f1.focus(); return; }
+      var a = e.target.closest('[data-act]'); if (a) {
+        var f = a.closest('.ev-pf'), sid = f.dataset.c, id = f.dataset.id, ac = a.dataset.act; if (!can(sid)) return;
+        if (ac === 'cancel') { S.editing = null; draw(); return; }
+        var l = plist(sid);
+        if (ac === 'add') { var n = val(f, 'n'); if (!n) { f.querySelector('[name=n]').focus(); return; } var np = { id: sid + '_x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), section_id: sid, name: n, details: val(f, 'd'), when_text: val(f, 'w'), ord: (l.length ? l[l.length - 1].ord : 0) + 1, is_default: false }; S.progs.push(np); draw(); return act(sb.from('gh_eval_programs').insert(np), 'أُضيف البرنامج'); }
+        var p = l.filter(function (x) { return x.id === id; })[0]; if (!p) return;
+        if (ac === 'up' || ac === 'down') { var pi = l.indexOf(p), pj = pi + (ac === 'up' ? -1 : 1); if (pj < 0 || pj >= l.length) return; var o = l[pj], t1 = p.ord; p.ord = o.ord; o.ord = t1; if (p.ord === o.ord) p.ord += (ac === 'up' ? -1 : 1); draw(); await act(sb.from('gh_eval_programs').update({ ord: p.ord }).eq('id', p.id)); return act(sb.from('gh_eval_programs').update({ ord: o.ord }).eq('id', o.id)); }
+        if (ac === 'save') { var n2 = val(f, 'n'); if (!n2) return; p.name = n2; p.details = val(f, 'd'); p.when_text = val(f, 'w'); S.editing = null; draw(); return act(sb.from('gh_eval_programs').update({ name: p.name, details: p.details, when_text: p.when_text, updated_at: new Date().toISOString() }).eq('id', p.id), 'تم الحفظ'); }
+        if (ac === 'del') { if (a.dataset.sure !== '1') { a.dataset.sure = '1'; a.textContent = 'تأكيد الحذف'; return; } S.editing = null; S.progs = S.progs.filter(function (x) { return x.id !== p.id; }); delete S.rates[p.id]; draw(); return act(sb.from('gh_eval_programs').delete().eq('id', p.id), 'حُذف البرنامج'); }
+      }
+      var d = e.target.closest('[data-del]'); if (d) { var it = S.items.filter(function (x) { return String(x.id) === d.dataset.del; })[0]; if (!it || !can(it.section_id)) return; S.items = S.items.filter(function (x) { return x !== it; }); draw(); return act(sb.from('gh_eval_items').delete().eq('id', it.id)); }
+    });
+    root.addEventListener('keydown', function (e) { var f = e.target.closest('.ev-pf'); if (f && e.key === 'Enter') { e.preventDefault(); var bb = f.querySelector('[data-act=add],[data-act=save]'); if (bb) bb.click(); } if (f && e.key === 'Escape' && S.editing) { S.editing = null; draw(); } });
+    var timers = {};
+    root.addEventListener('input', function (e) { var t = e.target.closest('textarea.ev-note'); if (!t) return; clearTimeout(timers[t.dataset.k]); timers[t.dataset.k] = setTimeout(function () { setRate(t.dataset.k, { note: t.value.trim().slice(0, 600) }); }, 700); });
+    root.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var sf = e.target.closest('form.ev-supf'); if (sf && can(sf.dataset.c)) { var v = sf.querySelector('input').value.trim().slice(0, 80); var sec = S.secs.filter(function (x) { return x.id === sf.dataset.c; })[0]; if (v) sec.supervisor = v; S.editSup = null; draw(); return act(sb.from('gh_eval_sections').update({ supervisor: sec.supervisor, updated_at: new Date().toISOString() }).eq('id', sec.id), 'تم الحفظ'); }
+      var f = e.target.closest('form.ev-add'); if (!f || !can(f.dataset.c)) return;
+      var inp = f.querySelector('input'), text = inp.value.trim().slice(0, 600); if (!text) return; inp.value = '';
+      try { var row = (await q(sb.from('gh_eval_items').insert({ section_id: f.dataset.c, kind: f.dataset.t, body: text, by_name: prof.full_name, by_user: prof.id }).select()))[0]; if (row && !S.items.some(function (x) { return x.id === row.id; })) S.items.push(row); draw(); } catch (er) { inp.value = text; fail(er); }
+    });
+    document.getElementById('evcopy').addEventListener('click', async function () { try { await navigator.clipboard.writeText(minutes()); document.getElementById('evcopied').textContent = 'تم النسخ ✓'; } catch (e) { document.getElementById('evcopied').textContent = 'حدّد النص وانسخه يدويًا'; } });
+
+    /* realtime */
+    var tmr = null, ch = sb.channel('gh-eval-' + Date.now());
+    ['gh_eval_sections', 'gh_eval_programs', 'gh_eval_ratings', 'gh_eval_items'].forEach(function (t) { ch.on('postgres_changes', { event: '*', schema: 'public', table: t }, function () { clearTimeout(tmr); tmr = setTimeout(async function () { if (!document.getElementById('evlist')) return; try { await load(); draw(); } catch (e) { } }, 600); }); });
+    ch.subscribe();
+    evOff = function () { try { sb.removeChannel(ch); } catch (e) { } };
+
+    /* report & exports */
+    var hijriToday = function () { try { return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date()); } catch (e) { return new Date().toLocaleDateString('ar'); } };
+    var RS = '.rp{padding:34px 40px;background:#fff;color:#14231a;font-family:"IBM Plex Sans Arabic",Tahoma,sans-serif;direction:rtl}.rh{display:flex;align-items:center;gap:18px;border-bottom:3px solid #1f7a3a;padding-bottom:16px}.rh img{width:84px;height:auto}.rh h1{font-family:Alexandria,Tahoma,sans-serif;font-size:26px;color:#145a2a;margin:0 0 4px}.rh div p{margin:0;color:#5d6d62;font-size:13px}.rk{display:flex;gap:10px;margin:16px 0}.rk div{flex:1;background:#eaf4e1;border-radius:10px;padding:8px 12px}.rk b{display:block;font-size:20px;color:#145a2a;font-family:Alexandria,Tahoma,sans-serif}.rk span{font-size:12px;color:#5d6d62}.ov{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:6px}.ov th{background:#1f7a3a;color:#fff;padding:7px 10px;text-align:right;font-weight:500}.ov td{padding:6px 10px;border-bottom:1px solid #dfe6da}.rc{padding:20px 40px 10px;background:#fff;direction:rtl;color:#14231a;font-family:"IBM Plex Sans Arabic",Tahoma,sans-serif}.rc h2{font-family:Alexandria,Tahoma,sans-serif;font-size:19px;color:#145a2a;margin:0;display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #b9e07a;padding-bottom:6px}.rc h2 small{font:500 13px "IBM Plex Sans Arabic",Tahoma;color:#5d6d62}.rt{width:100%;border-collapse:collapse;font-size:12.5px;margin:10px 0}.rt th{background:#eaf4e1;color:#145a2a;padding:6px 8px;text-align:right;font-weight:700}.rt td{padding:6px 8px;border-bottom:1px solid #e6ece2;vertical-align:top}.rt .d{color:#5d6d62;font-size:11.5px}.pill{display:inline-block;border-radius:6px;color:#fff;padding:0 8px;font-size:12px;white-space:nowrap}.r3{display:flex;gap:10px}.r3>div{flex:1;border-radius:10px;padding:8px 10px;font-size:12.5px}.r3 h4{margin:0 0 4px;font-size:13px}.r3 ul{margin:0;padding-inline-start:16px}.r3 .e{color:#8a968d}.p{background:#eaf4e1}.p h4{color:#145a2a}.n{background:#fbece8}.n h4{color:#b23a2a}.c{background:#fbf3df}.c h4{color:#8a5a00}';
+    function repParts(logo) {
+      var total = 0, rated = 0, pos = 0, neg = 0;
+      var ov = S.secs.map(function (c) { var s = 0, k = 0, l = plist(c.id); l.forEach(function (p) { total++; var r = S.rates[p.id]; if (r && r.value) { s += r.value; k++; rated++; } }); var pc = S.items.filter(function (x) { return x.section_id === c.id && x.kind === 'pos'; }).length, nc = S.items.filter(function (x) { return x.section_id === c.id && x.kind === 'neg'; }).length; pos += pc; neg += nc; return '<tr><td>' + esc(c.name) + '</td><td>' + esc(c.supervisor) + '</td><td>' + l.length + '</td><td>' + (k ? (s / k).toFixed(1) + ' / 4' : '—') + '</td><td>' + pc + '</td><td>' + nc + '</td></tr>'; }).join('');
+      var head = '<div class="rp"><div class="rh"><img src="' + logo + '" alt=""><div><h1>تقرير تقييم برامج اللجان</h1><p>نادي غراس — ' + esc(term ? term.name : 'الفصل الدراسي الأول 1448هـ') + ' · تاريخ التقرير: ' + hijriToday() + '</p></div></div><div class="rk"><div><b>' + total + '</b><span>برنامج</span></div><div><b>' + rated + '</b><span>تم تقييمه</span></div><div><b>' + pos + '</b><span>إيجابية</span></div><div><b>' + neg + '</b><span>سلبية</span></div></div><table class="ov"><tr><th>اللجنة</th><th>المشرف</th><th>البرامج</th><th>المتوسط</th><th>إيجابيات</th><th>سلبيات</th></tr>' + ov + '</table></div>';
+      var secs = S.secs.map(function (c) {
+        var l = plist(c.id), s = 0, k = 0;
+        var rows = l.map(function (p, i) { var r = S.rates[p.id] || {}; if (r.value) { s += r.value; k++; } return '<tr><td>' + (i + 1) + '</td><td><b>' + esc(p.name) + '</b>' + (p.details ? '<div class="d">' + esc(p.details) + '</div>' : '') + '</td><td>' + (esc(p.when_text) || '—') + '</td><td>' + (r.value ? '<span class="pill" style="background:' + EV.RC[r.value] + '">' + EV.R[r.value] + '</span>' : '—') + '</td><td>' + esc(r.note || '') + '</td></tr>'; }).join('');
+        var box = function (t, cl) { var li = S.items.filter(function (x) { return x.section_id === c.id && x.kind === t; }); return '<div class="' + cl + '"><h4>' + EV.T[t] + ' (' + li.length + ')</h4>' + (li.length ? '<ul>' + li.map(function (x) { return '<li>' + esc(x.body) + '</li>'; }).join('') + '</ul>' : '<div class="e">لا يوجد</div>') + '</div>'; };
+        return '<div class="rc"><h2>' + esc(c.name) + ' <small>' + esc(c.supervisor) + ' · المتوسط ' + (k ? (s / k).toFixed(1) + ' / 4' : '—') + '</small></h2><table class="rt"><tr><th style="width:24px">م</th><th>البرنامج</th><th style="width:110px">التاريخ / الأسبوع</th><th style="width:90px">التقييم</th><th>الملاحظة</th></tr>' + rows + '</table><div class="r3">' + box('pos', 'p') + box('neg', 'n') + box('rec', 'c') + '</div></div>';
+      });
+      return [head].concat(secs);
+    }
+    var loadJs = function (src) { return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); };
+    function download(name, blob) { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000); }
+    async function logoData() { try { var b = await (await fetch('icons/club-logo.png')).blob(); return await new Promise(function (ok) { var r = new FileReader(); r.onload = function () { ok(r.result); }; r.readAsDataURL(b); }); } catch (e) { return 'icons/club-logo.png'; } }
+    var FNAME = 'تقرير تقييم لجان نادي غراس 1448';
+    document.getElementById('evpdf').addEventListener('click', async function () {
+      var btn = this, msg = document.getElementById('evmsg'); btn.disabled = true; msg.textContent = 'جارٍ تجهيز التقرير…';
+      try {
+        if (!window.html2canvas) await loadJs('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+        if (!window.jspdf) await loadJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+        var rep = document.getElementById('evrep'), logo = await logoData();
+        rep.innerHTML = '<style>' + RS + '</style>' + repParts(logo).map(function (h) { return '<div class="blk">' + h + '</div>'; }).join('');
+        await document.fonts.ready;
+        var pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' }), PW = 210, PH = 297, M = 8, FH = 10, W = PW - 2 * M, y = M;
+        var footer = function () { pdf.setDrawColor(31, 122, 58); pdf.setLineWidth(.6); pdf.line(M, PH - FH, PW - M, PH - FH); };
+        var newPage = function () { pdf.addPage(); footer(); y = M; };
+        footer();
+        var blks = rep.querySelectorAll('.blk');
+        for (var i = 0; i < blks.length; i++) {
+          msg.textContent = 'جارٍ تجهيز التقرير… ' + (i + 1) + ' / ' + blks.length;
+          var cv = await window.html2canvas(blks[i], { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false });
+          var h = cv.height * W / cv.width, bottom = PH - FH - 2, avail = bottom - M;
+          if (h <= avail) { if (y + h > bottom) newPage(); pdf.addImage(cv.toDataURL('image/jpeg', .92), 'JPEG', M, y, W, h); y += h + 2; }
+          else {
+            if (y > M) newPage();
+            var sliceH = Math.floor(cv.width * avail / W);
+            for (var sy = 0; sy < cv.height; sy += sliceH) {
+              if (sy > 0) newPage();
+              var c2 = document.createElement('canvas'); c2.width = cv.width; c2.height = Math.min(sliceH, cv.height - sy);
+              var g = c2.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c2.width, c2.height); g.drawImage(cv, 0, -sy);
+              var hh = c2.height * W / cv.width; pdf.addImage(c2.toDataURL('image/jpeg', .92), 'JPEG', M, y, W, hh); y += hh + 2;
+            }
+          }
+        }
+        rep.innerHTML = '';
+        download(FNAME + '.pdf', pdf.output('blob')); msg.textContent = 'تم التصدير ✓';
+      } catch (e) { console.error(e); msg.textContent = 'تعذّر إنشاء PDF — جرّب تصدير HTML'; }
+      btn.disabled = false;
+    });
+    document.getElementById('evhtm').addEventListener('click', async function () {
+      var logo = await logoData();
+      var html = '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + FNAME + '</title><link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700&family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet"><style>body{margin:0;background:#f4f6ef}main{max-width:820px;margin:auto;background:#fff}' + RS + '.rc{break-inside:avoid}@media print{body{background:#fff}@page{size:A4;margin:10mm}}</style></head><body><main>' + repParts(logo).join('') + '</main></body></html>';
+      download(FNAME + '.html', new Blob([html], { type: 'text/html;charset=utf-8' })); document.getElementById('evmsg').textContent = 'تم التصدير ✓';
+    });
+  };
 
   sb.auth.onAuthStateChange(function (ev) { if (ev === 'SIGNED_OUT') { prof = null; cache = {}; } });
   boot(false);
