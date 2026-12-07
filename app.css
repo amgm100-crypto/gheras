@@ -421,3 +421,15 @@ tbody tr:hover{background:rgba(18,53,31,.03)}
 @media(max-width:700px){.ev{padding:12px}.ev thead{display:none}.ev tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;padding:10px 0;border-bottom:1px solid var(--line)}.ev td{border:0;padding:4px 14px}.ev td.n{display:none}.ev td.w{grid-column:1;grid-row:2}.ev td.ed{grid-column:2;grid-row:1}.ev td.rt,.ev td.nt{grid-column:1/-1}.ev tr.addrow td,.ev tr.editrow td{grid-column:1/-1}.ev-pf{grid-template-columns:minmax(0,1fr)}.ev-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.ev-nav{top:58px}}
 @media(min-width:900px){.ev{padding:24px 28px}.ev-nav{top:70px}}
 .ev td.nt{width:24%;min-width:200px}.ev td.rt{min-width:300px}.ev-rate{flex-wrap:nowrap}@media(max-width:700px){.ev td.nt,.ev td.rt{min-width:0;width:auto}.ev-rate{flex-wrap:wrap}}
+.ev-mode{display:inline-flex;gap:4px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);border-radius:14px;padding:4px;margin-top:14px}
+.ev-mode button{border:0;background:none;color:#e9f7e3;font:inherit;font-weight:700;font-size:14px;min-height:40px;padding:0 16px;border-radius:10px;cursor:pointer}
+.ev-mode button[aria-pressed=true]{background:var(--lime2);color:#14231a}
+.ev-res{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.ev-res small{color:var(--mute)}
+.ev .pill{display:inline-block;border-radius:8px;color:#fff;padding:3px 10px;font-weight:700;font-family:'Alexandria',sans-serif;font-size:14px}
+.ev-dist{display:flex;flex-wrap:wrap;gap:4px;flex-basis:100%}.ev-dist span{font-size:12px;background:#f4f6ef;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--mute)}
+.ev-notes{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:13.5px}.ev-notes b{color:var(--gd)}
+.ev-part{background:#fff;border:1px solid var(--line);border-radius:20px;padding:16px clamp(14px,3vw,24px);margin-bottom:18px}
+.ev-part h2{font-size:18px;color:var(--gd);display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:12px}.ev-part h2 small{font:500 13px 'IBM Plex Sans Arabic';color:var(--mute)}
+.ev-pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.ev-pgrid div{background:var(--soft);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}.ev-pgrid b{font-size:14.5px}.ev-pgrid span{font-size:12.5px;color:var(--mute)}
+.ev-pgrid i{display:block;height:6px;border-radius:9px;background:#fff;overflow:hidden}.ev-pgrid em{display:block;height:100%;background:var(--g);border-radius:9px}
