@@ -1656,6 +1656,24 @@
     on('[data-tk]', 'change', async function (c) { try { await q(sb.from('gh_news').update({ ticker: c.checked }).eq('id', Number(c.dataset.tk))); toast(c.checked ? 'ظهر في الشريط' : 'انشال من الشريط'); tickerLoad(true); } catch (e) { c.checked = !c.checked; fail(e); } });
   };
 
+  /* إخفاء القائمة أثناء الكتابة وعند النزول بالصفحة (الجوال) */
+  (function () {
+    var lastY = window.scrollY, ticking = false, mq = window.matchMedia('(max-width:899px)');
+    function isField(el) { return el && el.matches && el.matches('input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=file]),textarea,select,[contenteditable=true]'); }
+    document.addEventListener('focusin', function (e) { if (mq.matches && isField(e.target)) document.body.classList.add('typing'); });
+    document.addEventListener('focusout', function () { setTimeout(function () { if (!isField(document.activeElement)) document.body.classList.remove('typing'); }, 60); });
+    window.addEventListener('scroll', function () {
+      if (ticking) return; ticking = true;
+      requestAnimationFrame(function () {
+        var y = window.scrollY, d = y - lastY;
+        if (!mq.matches || y < 80) document.body.classList.remove('nav-hide');
+        else if (d > 8) document.body.classList.add('nav-hide');
+        else if (d < -8) document.body.classList.remove('nav-hide');
+        if (Math.abs(d) > 8) lastY = y; ticking = false;
+      });
+    }, { passive: true });
+    window.addEventListener('hashchange', function () { document.body.classList.remove('nav-hide'); });
+  })();
   sb.auth.onAuthStateChange(function (ev) { if (ev === 'SIGNED_OUT') { prof = null; cache = {}; } });
   boot(false);
 })();

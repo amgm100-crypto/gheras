@@ -591,10 +591,19 @@ a.tk-i:hover{text-decoration:underline}
 .ev-prog[hidden]{display:none}
 .ev-prog:not([hidden])+.ev-nav{position:static}
 @media (orientation:landscape) and (max-height:560px) and (max-width:899px){
-  body[class^=role]{padding-bottom:16px;padding-inline-start:84px}
+  body[class^=role]{padding-bottom:16px;padding-inline-start:calc(80px + env(safe-area-inset-right,0px))}
   #top{position:relative}
   .ev-prog,.ev-nav,th,.sticky-save{position:static}
-  #tabs{top:50%;bottom:auto;left:auto;inset-inline-start:max(10px,env(safe-area-inset-right));transform:translateY(-50%);width:66px;flex-direction:column;border-radius:22px;padding:5px;gap:3px;max-height:calc(100vh - 20px);overflow-y:auto}
+  #tabs{top:50%;bottom:auto;left:auto;inset-inline-start:calc(8px + env(safe-area-inset-right,0px));transform:translateY(-50%);width:66px;flex-direction:column;border-radius:22px;padding:5px;gap:3px;max-height:calc(100vh - 20px);overflow-y:auto}
   #tabs a,#tabs button{min-height:50px;flex:none;border-radius:16px}
   #tabs a span,#tabs button span{font-size:10px}
+}
+
+/* ===== v17.2: القائمة تختفي أثناء الكتابة والنزول ===== */
+@media (max-width:899px){
+  #tabs{transition:transform .25s ease,opacity .2s ease}
+  body.nav-hide #tabs,body.typing #tabs{opacity:0;pointer-events:none;transform:translate(-50%,calc(100% + 24px))}
+}
+@media (orientation:landscape) and (max-height:560px) and (max-width:899px){
+  body.nav-hide #tabs,body.typing #tabs{transform:translate(calc(100% + 24px),-50%)}
 }
