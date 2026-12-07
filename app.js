@@ -1608,7 +1608,7 @@
     if (!items || !items.length) return '';
     var one = items.map(function (n) { return '<' + (inApp ? 'a href="#news"' : 'span') + ' class="tk-i"><em class="tk-c ' + (TKC[n.category] || 'ann') + '">' + esc(n.category || 'إعلان') + '</em>' + esc(n.title) + '</' + (inApp ? 'a' : 'span') + '>'; }).join('<i class="tk-dot" aria-hidden="true"></i>');
     var dur = Math.max(18, items.reduce(function (a, n) { return a + String(n.title).length; }, 0) * 0.32);
-    return '<div class="ticker' + (inApp ? ' in' : '') + '" role="region" aria-label="شريط أخبار النادي"><span class="tk-h"><i aria-hidden="true"></i>أخبار غراس</span><div class="tk-v"><div class="tk-t" style="--d:' + dur.toFixed(0) + 's">' + one + '<i class="tk-dot" aria-hidden="true"></i><span aria-hidden="true" class="tk-dup">' + one + '<i class="tk-dot" aria-hidden="true"></i></span></div></div></div>';
+    return '<div class="ticker' + (inApp ? ' in' : '') + '" role="region" aria-label="شريط أخبار النادي"><span class="tk-h"><i aria-hidden="true"></i>أخبار غراس</span><div class="tk-v"><div class="tk-t" style="--d:' + dur.toFixed(0) + 's"><div class="tk-g">' + one + '<i class="tk-dot" aria-hidden="true"></i></div><div class="tk-g" aria-hidden="true">' + one + '<i class="tk-dot" aria-hidden="true"></i></div></div></div></div>';
   }
   var tkTimer = null;
   async function tickerLoad(inApp) {
